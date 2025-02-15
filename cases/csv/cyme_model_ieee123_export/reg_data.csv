@@ -1,0 +1,5 @@
+name,from_bus_id,to_bus_id,phases,tap_a,tap_b,tap_c,status,type
+160-67,160,67,abc,0.0,0.0,0.0,CLOSED,regulator
+9-14,9,14,a,-1.0,,,CLOSED,regulator
+150-149,150,149,abc,7.0,7.0,7.0,CLOSED,regulator
+25-26,25,26,ac,0.0,,-1.0,CLOSED,regulator
