@@ -142,7 +142,12 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
         init_strategy = INITIAL_STRATEGIES[retry]
         logger.info(f"using init_strategy as {init_strategy}")
         try:
-            results = solver.solve(model, init_strategy=init_strategy, mip_solver="glpk", nlp_solver="ipopt", constraint_tolerance=1e-6, tee=True)
+            results = solver.solve(model, init_strategy=init_strategy,
+                                    mip_solver="glpk", 
+                                    nlp_solver="ipopt", 
+                                    constraint_tolerance=1e-6, 
+                                    time_limit=3600,
+                                    tee=True)
             break
         except Exception as e:
             retry += 1
@@ -753,13 +758,13 @@ if __name__ == "__main__":
     # strategy = 'peak_shaving'
     if_opt_Q = False
     
-    total_opt_hours = 12
+    total_opt_hours = 24
     
     if_opt_reg_tap = True
-    if_opt_reg_tap_every_x_hours = 6
+    if_opt_reg_tap_every_x_hours = 4
 
     if_opt_switch_state = True
-    if_opt_switch_state_every_x_hours = 12
+    if_opt_switch_state_every_x_hours = 6
 
     obj_weights = {
         'energy_cost': 1,
@@ -779,8 +784,9 @@ if __name__ == "__main__":
     ## skip some switch state optimization
     all_switches = [('61', '610', 1), ('95', '228', 1), ('150', '149', 1), ('250', '251', 1), ('300', '350', 1), ('450', '450-451', 1), ('151', '300', 0), ('13', '152', 1), ('18', '135', 1), ('54', '94', 0), ('60', '160', 1), ('97', '197', 1)]
     skiped_switches = [('61', '610', 1), ('95', '228', 1), ('150', '149', 1), ('250', '251', 1), ('300', '350', 1), ('450', '450-451', 1)]
+    # skiped_switches += [('97', '197', 1)]
     can_not_be_opt_switches = [('18', '135', 1), ('97', '197', 1), ('61', '610', 1)]
-    can_be_opt_switches = [('151', '300', 0), ('54', '94', 0), ('60', '160', 1), ('13', '152', 1)]
+    can_be_opt_switches = [('151', '300', 0), ('54', '94', 0), ('13', '152', 1) ]
     candidate_switches = [switch for switch in all_switches if switch not in skiped_switches + can_not_be_opt_switches + can_be_opt_switches]
     
     for switch in all_switches:

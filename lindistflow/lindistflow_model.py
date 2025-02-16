@@ -1082,7 +1082,7 @@ def lindistflow_3_phase_model(
         All the reactive power generations (including the slack bus, and generators), and loads should be balanced at each bus.
         """
     )
-    M = 100
+    M = 5
     epsilon = 0
     def line_with_switch_p_flow_lower_bound_rule(model, i, j, p, t):
         if (i, j, p) in model.switch:

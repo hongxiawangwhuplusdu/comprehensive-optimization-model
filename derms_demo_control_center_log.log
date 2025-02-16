@@ -45220,3 +45220,37 @@ No value for uninitialized NumericValue object gen_p['66',b,0]
 2025-02-16 09:53:02,032 - pyomo - INFO - using init_strategy as rNLP
 2025-02-16 09:54:39,048 - pyomo - INFO - using init_strategy as rNLP
 2025-02-16 09:55:36,894 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 10:05:55,092 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 10:08:59,834 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 10:10:15,150 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 10:11:30,147 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 10:23:58,853 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 10:29:46,502 - pyomo - WARNING - mindtpy runtime error: MindtPy unable to handle MILP main termination condition of other. Solver message: <undefined>, retry: 
+2025-02-16 10:29:46,504 - pyomo - INFO - using init_strategy as max_binary
+2025-02-16 10:40:14,250 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 10:43:22,481 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 10:49:16,462 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 11:00:33,614 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 11:01:45,079 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 11:06:57,877 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 11:09:39,047 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 11:12:09,922 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 11:18:25,437 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 11:18:25,440 - pyomo - WARNING - mindtpy runtime error: key 'timelimit' not defined for ConfigDict '' and implicit (undefined) keys are not allowed, retry: 
+2025-02-16 11:18:25,440 - pyomo - INFO - using init_strategy as max_binary
+2025-02-16 11:18:25,441 - pyomo - WARNING - mindtpy runtime error: key 'timelimit' not defined for ConfigDict '' and implicit (undefined) keys are not allowed, retry: 
+2025-02-16 11:18:25,442 - pyomo - INFO - using init_strategy as initial_binary
+2025-02-16 11:18:25,443 - pyomo - WARNING - mindtpy runtime error: key 'timelimit' not defined for ConfigDict '' and implicit (undefined) keys are not allowed, retry: 
+2025-02-16 11:18:25,444 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 11:21:40,382 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 15:36:59,721 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 17:08:53,531 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 17:47:59,586 - pyomo - INFO - using init_strategy as rNLP
