@@ -44929,3 +44929,294 @@ No value for uninitialized NumericValue object gen_p['66',b,0]
 2025-02-15 12:01:10,540 - pyomo - INFO - using init_strategy as rNLP
 2025-02-15 12:04:18,063 - pyomo - INFO - using init_strategy as rNLP
 2025-02-15 12:05:26,426 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 14:12:52,906 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_line_p with index ('62', '63', 'a', 0):
+ValueError: Constraint 'cons_line_p['62','63',a,0]': rule returned None.
+
+Constraint rules must return either a valid expression, a 2- or 3-member
+tuple, or one of Constraint.Skip, Constraint.Feasible, or
+Constraint.Infeasible.  The most common cause of this error is
+forgetting to include the "return" statement at the end of your rule.
+
+2025-02-15 14:12:52,909 - pyomo.core - ERROR - Constructing component 'cons_line_p' from data=None failed:
+    ValueError: Constraint 'cons_line_p['62','63',a,0]': rule returned None.
+
+Constraint rules must return either a valid expression, a 2- or 3-member
+tuple, or one of Constraint.Skip, Constraint.Feasible, or
+Constraint.Infeasible.  The most common cause of this error is
+forgetting to include the "return" statement at the end of your rule.
+
+2025-02-15 14:13:50,975 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_line_p with index ('62', '63', 'a', 0):
+ValueError: Constraint 'cons_line_p['62','63',a,0]': rule returned None.
+
+Constraint rules must return either a valid expression, a 2- or 3-member
+tuple, or one of Constraint.Skip, Constraint.Feasible, or
+Constraint.Infeasible.  The most common cause of this error is
+forgetting to include the "return" statement at the end of your rule.
+
+2025-02-15 14:13:50,976 - pyomo.core - ERROR - Constructing component 'cons_line_p' from data=None failed:
+    ValueError: Constraint 'cons_line_p['62','63',a,0]': rule returned None.
+
+Constraint rules must return either a valid expression, a 2- or 3-member
+tuple, or one of Constraint.Skip, Constraint.Feasible, or
+Constraint.Infeasible.  The most common cause of this error is
+forgetting to include the "return" statement at the end of your rule.
+
+2025-02-15 14:15:03,636 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_voltage_drop with index ('61', '610', 'a', 0):
+AttributeError: 'ConcreteModel' object has no attribute 'switch_status'
+2025-02-15 14:15:03,637 - pyomo.core - ERROR - Constructing component 'cons_voltage_drop' from data=None failed:
+    AttributeError: 'ConcreteModel' object has no attribute 'switch_status'
+2025-02-15 14:16:46,093 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 14:16:55,053 - pyomo - WARNING - mindtpy runtime error: Constraint 'cons_voltage_drop['61','610',a,0]' is a Ranged Inequality with a variable lower bound.  Cannot normalize the constraint or send it to a solver., retry: 
+2025-02-15 14:16:55,059 - pyomo - INFO - using init_strategy as max_binary
+2025-02-15 14:17:04,668 - pyomo - WARNING - mindtpy runtime error: Constraint 'cons_voltage_drop['61','610',a,0]' is a Ranged Inequality with a variable lower bound.  Cannot normalize the constraint or send it to a solver., retry: 
+2025-02-15 14:17:04,673 - pyomo - INFO - using init_strategy as initial_binary
+2025-02-15 14:17:13,215 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-02-15 14:17:13,218 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 14:55:05,774 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:05:13,237 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 15:09:13,296 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:11:53,854 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:15:21,411 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:33:53,456 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:37:08,027 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 15:39:57,811 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:39:57,811 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:45:07,063 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 15:57:26,467 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: maxIterations
+  - message from solver: Ipopt 3.14.17\x3a Maximum CPU Time Exceeded.
+2025-02-15 15:57:28,701 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 15:59:20,286 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 16:09:26,269 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 16:24:01,280 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_voltage_drop_switch_lower_bound with index ('150', '149', 'a', 0):
+TypeError: bad operand type for unary -: 'EqualityExpression'
+2025-02-15 16:24:01,282 - pyomo.core - ERROR - Constructing component 'cons_voltage_drop_switch_lower_bound' from data=None failed:
+    TypeError: bad operand type for unary -: 'EqualityExpression'
+2025-02-15 16:32:28,990 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_voltage_drop_switch_lower_bound with index ('150', '149', 'a', 0):
+TypeError: bad operand type for unary -: 'EqualityExpression'
+2025-02-15 16:32:28,991 - pyomo.core - ERROR - Constructing component 'cons_voltage_drop_switch_lower_bound' from data=None failed:
+    TypeError: bad operand type for unary -: 'EqualityExpression'
+2025-02-15 16:33:22,069 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_voltage_drop_switch_lower_bound with index ('150', '149', 'a', 0):
+TypeError: bad operand type for unary -: 'EqualityExpression'
+2025-02-15 16:33:22,070 - pyomo.core - ERROR - Constructing component 'cons_voltage_drop_switch_lower_bound' from data=None failed:
+    TypeError: bad operand type for unary -: 'EqualityExpression'
+2025-02-15 16:37:04,849 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 16:42:46,214 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 16:42:47,753 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 16:48:06,560 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 16:49:06,780 - pyomo.core - ERROR - Rule failed for Expression 'exp_voltage_deviation' with index None:
+KeyboardInterrupt: 
+2025-02-15 16:49:06,781 - pyomo.core - ERROR - Constructing component 'exp_voltage_deviation' from data=None failed:
+    KeyboardInterrupt: 
+2025-02-15 16:49:23,574 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 16:50:45,697 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 16:50:47,086 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 17:10:25,712 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:11:37,291 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:22:20,902 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 17:26:09,315 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:30:13,395 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:31:46,767 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:32:55,361 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:34:14,041 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:56:05,028 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 17:56:40,125 - pyomo - WARNING - mindtpy runtime error: MindtPy unable to handle MILP main termination condition of other. Solver message: <undefined>, retry: 
+2025-02-15 17:56:40,127 - pyomo - INFO - using init_strategy as max_binary
+2025-02-15 17:58:12,312 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:00:07,203 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:07:39,946 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:17:17,714 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:21:54,393 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:22:15,941 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:24:30,090 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:32:25,467 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p_bounds['251',b,0]
+    (object: <class 'pyomo.core.base.param.ParamData'>)
+
+2025-02-15 18:32:25,468 - pyomo.core - ERROR - Constructing component 'cons_gen_p_bounds' from data=None failed:
+    KeyboardInterrupt: 
+2025-02-15 18:32:55,725 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:36:00,615 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:36:18,185 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:37:20,232 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:37:38,070 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:41:08,972 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:42:42,087 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:43:38,100 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:43:56,837 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:44:32,720 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:45:06,429 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:45:55,890 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:46:37,650 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:47:26,815 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:47:47,261 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:48:09,475 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:48:22,599 - pyomo - WARNING - mindtpy runtime error: MindtPy unable to handle MILP main termination condition of other. Solver message: <undefined>, retry: 
+2025-02-15 18:48:22,603 - pyomo - INFO - using init_strategy as max_binary
+2025-02-15 18:51:29,371 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:51:47,547 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:52:03,233 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:52:20,752 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 18:52:40,411 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 18:59:27,649 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:42:12,002 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:47:42,541 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:48:37,763 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:49:35,273 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:49:55,096 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 21:52:13,983 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:52:33,174 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 21:55:13,695 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 21:55:24,840 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 21:55:25,645 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 22:03:22,806 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:03:39,426 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 22:03:40,223 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 22:15:32,060 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:17:53,593 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:20:55,488 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:21:06,942 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 22:21:07,732 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 22:27:31,625 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:27:43,313 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 22:27:44,104 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 22:29:57,859 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:30:09,101 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 22:30:09,888 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 22:31:25,141 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:37:42,520 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:40:37,113 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:43:27,459 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 22:53:34,626 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 23:17:40,510 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:28:00,965 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:29:47,975 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:40:40,897 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:46:20,305 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:46:54,754 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:48:39,918 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:48:41,789 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-15 23:53:13,335 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:59:18,615 - pyomo - INFO - using init_strategy as rNLP
+2025-02-15 23:59:20,335 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-15 23:59:20,469 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 00:08:44,516 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 00:08:46,710 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 00:22:14,120 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 00:22:16,213 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 00:22:48,981 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 00:22:51,176 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 00:23:21,897 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 00:23:23,923 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 09:09:57,809 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:11:37,191 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:11:39,265 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 09:12:04,085 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:12:31,275 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:13:17,503 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:13:19,604 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 09:14:04,193 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:14:34,687 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:16:16,060 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:16:17,854 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: infeasible
+  - message from solver: Ipopt 3.14.17\x3a Converged to a locally infeasible point. Problem may be infeasible.
+2025-02-16 09:16:17,994 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 09:17:22,242 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:17:43,262 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:18:20,003 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:19:46,084 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:29:44,581 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:30:27,744 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:30:47,113 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:41:22,917 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-02-16 09:42:36,711 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:49:23,922 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:49:56,302 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:50:14,763 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:51:20,773 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:51:59,901 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:53:02,032 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:54:39,048 - pyomo - INFO - using init_strategy as rNLP
+2025-02-16 09:55:36,894 - pyomo - INFO - using init_strategy as rNLP

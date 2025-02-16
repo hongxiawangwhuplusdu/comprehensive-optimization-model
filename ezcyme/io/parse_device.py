@@ -188,11 +188,23 @@ _CYME_PP_SWITCHES_CONFIGS = {
     'placeholder1': {'header': 'element', 'use_col': 'NodeId', 'dtype': str},
     # Note: for now, simply model the bus switch
     'placeholder2': {'header': 'et', 'default': 'b', 'dtype': str},  # Note: for now, simply model the bus switch
-    'EqState': {'header': 'closed', 'value_mapping': {'Open': False, 'Close': True}, 'dtype': bool},
+    'EqStatus': {'header': 'in_service', 'value_mapping': {'Connected': True, 'Disconnected': False}, 'dtype': bool},
+    'EqState': {'header': 'state', 'dtype': str},
     # Note: 'closed' is the opposite of 'open' in cyme
     'ProtAmps': {'header': 'in_ka', 'unit_scale': 1e-3, 'dtype': float},
     # Note: unit needs to be converted from A to kA
 }  # defualt element is 'b' (bus), default et is 'l' (between bus and line)
+
+SWITCH_STATE = {
+    "CLOSE": {"a": "CLOSE", "b": "CLOSE", "c": "CLOSE"},
+    "OPEN": {"a": "OPEN", "b": "OPEN", "c": "OPEN"},
+    "A OPEN": {"a": "OPEN", "b": "CLOSE", "c": "CLOSE"},
+    "B OPEN": {"a": "CLOSE", "b": "OPEN", "c": "CLOSE"},
+    "C OPEN": {"a": "CLOSE", "b": "CLOSE", "c": "OPEN"},
+    "AB OPEN": {"a": "OPEN", "b": "OPEN", "c": "CLOSE"},
+    "AC OPEN": {"a": "OPEN", "b": "CLOSE", "c": "CLOSE"},
+    "BC OPEN": {"a": "CLOSE", "b": "OPEN", "c": "CLOSE"},
+}
 
 # reviewed
 _CYME_PP_SHUNTS_CONFIGS = {
@@ -571,7 +583,7 @@ def _to_dfs(cyme_study):
     capacitor['qb'] = capacitor['qb'] * 1e6 / s_base
     capacitor['qc'] = capacitor['qc'] * 1e6 / s_base
     capacitor['phases'] = capacitor['phases'].str.lower()
-    capacitor['status'] = capacitor['status'].map({True: 'CLOSED', False: 'OPEN'})
+    capacitor['status'] = capacitor['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
 
     capacitor['qa'] = capacitor.apply(lambda x: 0 if 'a' in x['phases'] and np.isnan(x['qa']) else x['qa'], axis=1)
     capacitor['qb'] = capacitor.apply(lambda x: 0 if 'b' in x['phases'] and np.isnan(x['qb']) else x['qb'], axis=1)
@@ -617,7 +629,7 @@ def _to_dfs(cyme_study):
     line = line[line_cols.keys()]
     line = line.rename(columns=line_cols)
     line['type'] = 'line'
-    line['status'] = line['status'].map({True: 'CLOSED', False: 'OPEN'})
+    line['status'] = line['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
     line['s_base'] = s_base
     line['v_ln_base'] = line['v_ln_base'] * 1000
     line['z_base'] = line['v_ln_base'] ** 2 / s_base
@@ -658,7 +670,7 @@ def _to_dfs(cyme_study):
     trafo = trafo[trafo_cols.keys()]
     trafo = trafo.rename(columns=trafo_cols)
     trafo['type'] = 'transformer'
-    trafo['status'] = trafo['status'].map({True: 'CLOSED', False: 'OPEN'})
+    trafo['status'] = trafo['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
     trafo['s_base'] = s_base
     trafo['v_ln_base'] = trafo['v_ln_base'] * 1000
     trafo['z_base'] = trafo['v_ln_base'] ** 2 / s_base
@@ -701,7 +713,7 @@ def _to_dfs(cyme_study):
     regulator = regulator[regulator_cols.keys()]
     regulator = regulator.rename(columns=regulator_cols)
     regulator['type'] = 'regulator'
-    regulator['status'] = regulator['status'].map({True: 'CLOSED', False: 'OPEN'})
+    regulator['status'] = regulator['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
     regulator['phases'] = regulator['phases'].str.lower()
 
     # switch
@@ -710,18 +722,23 @@ def _to_dfs(cyme_study):
         'name': 'name',
         'from_bus': 'from_bus_id',
         'to_bus': 'to_bus_id',
-        'closed': 'status',
+        'in_service': 'status',
+        'state': 'state',
         'phase': 'phases',
     }
     switch = switch[switch_cols.keys()]
     switch = switch.rename(columns=switch_cols)
     switch['type'] = 'switch'
-    switch['status'] = switch['status'].map({True: 'CLOSED', False: 'OPEN'})
+    switch['status'] = switch['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
+    switch['state'] = switch['state'].str.upper().map(SWITCH_STATE)
     switch['phases'] = switch['phases'].str.lower()
     switch['s_base'] = s_base
     switch['v_ln_base'] = np.nan
     switch['z_base'] = switch['v_ln_base'] ** 2 / s_base
 
+    switch['state_a'] = switch.apply(lambda x: x['state']['a'] if 'a' in x['phases'] else np.nan, axis=1)
+    switch['state_b'] = switch.apply(lambda x: x['state']['b'] if 'b' in x['phases'] else np.nan, axis=1)
+    switch['state_c'] = switch.apply(lambda x: x['state']['c'] if 'c' in x['phases'] else np.nan, axis=1)
     # TODO: assume no impedance in the switch for now
     switch['raa'] = 0
     switch['rab'] = np.nan
@@ -751,7 +768,7 @@ def _to_dfs(cyme_study):
     pv = pv[pv_cols.keys()]
     pv = pv.rename(columns=pv_cols)
     pv['type'] = 'pv'
-    pv['status'] = pv['status'].map({True: 'CLOSED', False: 'OPEN'})
+    pv['status'] = pv['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
     pv['s_base'] = s_base
     pv['v_ln_base'] = pv['v_ln_base'] * 1000
     pv['p_max'] = pv['p_max'] * 1e6 / s_base
@@ -801,7 +818,7 @@ def _to_dfs(cyme_study):
     bess = bess[bess_cols.keys()]
     bess = bess.rename(columns=bess_cols)
     bess['type'] = 'bess'
-    bess['status'] = bess['status'].map({True: 'CLOSED', False: 'OPEN'})
+    bess['status'] = bess['status'].map({True: 'CONNECTED', False: 'DISCONNECTED'})
     bess['s_base'] = s_base
     bess['v_ln_base'] = bess['v_ln_base'] * 1000
     bess['p_charge_max'] = bess['p_charge_max'] * 1e6 / s_base

@@ -20,6 +20,7 @@ def lindistflow_3_phase_model(
     bess_buses=None,
     time=None,
     time_dict_base2reg=None,
+    time_dict_base2switch=None,
     grid_unit_price_profiles=None,
     load_profiles=None,
     gen_profiles=None,
@@ -30,6 +31,7 @@ def lindistflow_3_phase_model(
     linearize=True,
     if_opt_Q=False,
     if_opt_reg_tap=False,
+    if_opt_switch_state=False,
     plot_network=False,
     obj_weights={},
     mutable=True,
@@ -223,6 +225,9 @@ def lindistflow_3_phase_model(
     if time_dict_base2reg is None:
         time_dict_base2reg = {0: 0}
 
+    if time_dict_base2switch is None:
+        time_dict_base2switch = {0: 0}
+
     if grid_unit_price_profiles is None:
         grid_unit_price_profiles = 20   # if no grid unit price profiles, assume constant price of 20 $/MWh
 
@@ -273,7 +278,10 @@ def lindistflow_3_phase_model(
         (regulator["from_bus_id"], regulator["to_bus_id"], phase): regulator for regulator in regulators
         for phase in regulator["phases"]
     }
-
+    switches = {
+        (switch["from_bus_id"], switch["to_bus_id"], phase): switch for switch in switches
+        for phase in switch["phases"]
+    }
 
     # raise error if the graph is not connected
     g = nx.from_edgelist([(edge[0], edge[1]) for edge in lines.keys()])
@@ -292,8 +300,10 @@ def lindistflow_3_phase_model(
     # model.phase = pyo.Set(initialize=["a", "b", "c"])
     model.time = pyo.Set(initialize=time, doc="Time for period optimization.")
     model.time_reg = pyo.Set(initialize=list(time_dict_base2reg.values()), doc="Time for period optimization for regulators.")
+    model.time_switch = pyo.Set(initialize=list(time_dict_base2switch.values()), doc="Time for period optimization for switches.")
     model.bess_soc_time = pyo.Set(initialize=bess_soc_time, doc="Time for battery energy storage system (BESS) soc, will be one more time interval than `time`.")
     model.line = pyo.Set(initialize=list(lines.keys()), dimen=3, doc="Line.")
+    model.switch = pyo.Set(initialize=list(switches.keys()), dimen=3, doc="Switch.")
     model.transformer = pyo.Set(initialize=list(transformers.keys()), dimen=3, doc="Transformer.")
     model.regulator = pyo.Set(initialize=list(regulators.keys()), dimen=3, doc="Regulator.")
     model.bess = pyo.Set(initialize=list(bess_buses.keys()), dimen=2, doc="Battery energy storage system (BESS).")
@@ -756,6 +766,7 @@ def lindistflow_3_phase_model(
             model.regulator,
             model.time_reg,
             within=pyo.Integers,
+            initialize=lambda model, i, j, p, t: regulators[i, j, p].get(f"tap_{p}", 0),
             doc="""
             The tap position of the regulator from bus i to bus j, phase p in per unit.
 
@@ -773,6 +784,30 @@ def lindistflow_3_phase_model(
             mutable=mutable,
             doc="""
             The tap position of the regulator from bus i to bus j, phase p in per unit.
+            """
+        )
+
+    if if_opt_switch_state:
+        model.switch_state = pyo.Var(
+            model.switch,
+            model.time_switch,
+            within=pyo.Binary,
+            initialize=lambda model, i, j, p, t: switches[i, j, p].get(f"state_{p}", 1),
+            doc="""
+            The state of the switch from bus i to bus j, phase p in per unit.
+            Binary variable: 0 = open, 1 = closed
+            """
+        )
+    else:
+        model.switch_state = pyo.Param(
+            model.switch,
+            model.time_switch,
+            within=pyo.Any,
+            initialize=lambda model, i, j, p, t: switches[i, j, p][f"state_{p}"],
+            mutable=mutable,
+            doc="""
+            The state of the switch from bus i to bus j, phase p in per unit.
+            Binary variable: 0 = open, 1 = closed
             """
         )
 
@@ -1047,9 +1082,57 @@ def lindistflow_3_phase_model(
         All the reactive power generations (including the slack bus, and generators), and loads should be balanced at each bus.
         """
     )
+    M = 100
+    epsilon = 0
+    def line_with_switch_p_flow_lower_bound_rule(model, i, j, p, t):
+        if (i, j, p) in model.switch:
+            # When switch is open (status=0), force power flows to 0
+            # When switch is closed (status=1), enforce line rating constraint or skip
+            return model.p_line_flow[i, j, p, t] + model.switch_state[i, j, p, time_dict_base2switch[t]] * M >= -epsilon
+        else:
+            return pyo.Constraint.Skip
+    model.cons_line_p_lower_bound = pyo.Constraint(
+        model.line, model.time, rule=line_with_switch_p_flow_lower_bound_rule,
+        doc="""
+        Additional line flow constraint considering the switch state. If the switch is open, the power flow is forced to 0; otherwise, it is just the original line flow.
+        """
+    )
+    def line_with_switch_p_flow_upper_bound_rule(model, i, j, p, t):
+        if (i, j, p) in model.switch:
+            return model.p_line_flow[i, j, p, t] - model.switch_state[i, j, p, time_dict_base2switch[t]] * M <= epsilon
+        else:
+            return pyo.Constraint.Skip
+    model.cons_line_p_upper_bound = pyo.Constraint(
+        model.line, model.time, rule=line_with_switch_p_flow_upper_bound_rule,
+        doc="""
+        Additional line flow constraint considering the switch state. If the switch is open, the power flow is forced to 0; otherwise, it is just the original line flow.
+        """
+    )
+    def line_with_switch_q_flow_lower_bound_rule(model, i, j, p, t):
+        if (i, j, p) in model.switch:
+            return model.q_line_flow[i, j, p, t] + model.switch_state[i, j, p, time_dict_base2switch[t]] * M >= -epsilon
+        else:
+            return pyo.Constraint.Skip
+    model.cons_line_q_lower_bound = pyo.Constraint(
+        model.line, model.time, rule=line_with_switch_q_flow_lower_bound_rule,
+        doc="""
+        Additional line flow constraint considering the switch state. If the switch is open, the power flow is forced to 0; otherwise, it is just the original line flow.
+        """
+    )
+    def line_with_switch_q_flow_upper_bound_rule(model, i, j, p, t):
+        if (i, j, p) in model.switch:
+            return model.q_line_flow[i, j, p, t] - model.switch_state[i, j, p, time_dict_base2switch[t]] * M <= epsilon
+        else:
+            return pyo.Constraint.Skip
+    model.cons_line_q_upper_bound = pyo.Constraint(
+        model.line, model.time, rule=line_with_switch_q_flow_upper_bound_rule,
+        doc="""
+        Additional line flow constraint considering the switch state. If the switch is open, the power flow is forced to 0; otherwise, it is just the original line flow.
+        """
+    )
 
     # Voltage drop constraint (LinDistFlow form), 3-phase LinDistFlow (https://nlaws.github.io/LinDistFlow/dev/math/)
-    def voltage_drop_rule(model, i, j, p, t):
+    def voltage_drop_cal(model, i, j, p, t):
         if p == "a":
             m_p_ij = (
                 -2 * pyo.value(model.line_R[i, j, p])["raa"],
@@ -1083,13 +1166,6 @@ def lindistflow_3_phase_model(
                 pyo.value(model.line_X[i, j, p])["xbc"] - math.sqrt(3) * pyo.value(model.line_R[i, j, p])["rbc"],
                 -2 * pyo.value(model.line_X[i, j, p])["xcc"],
             )
-        
-        if (i, j, p) in model.regulator:
-            return (
-                model.v_squared[j, p, t]
-                == model.v_squared[i, p, t]
-                * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625) ** 2
-            )
 
         tmp = 0
         if (i, j, "a", t) in model.p_line_flow and not np.isnan(m_p_ij[0]):
@@ -1104,14 +1180,63 @@ def lindistflow_3_phase_model(
             tmp += m_q_ij[1] * model.q_line_flow[i, j, "b", t]
         if (i, j, "c", t) in model.q_line_flow and not np.isnan(m_q_ij[2]):
             tmp += m_q_ij[2] * model.q_line_flow[i, j, "c", t]
-        return model.v_squared[j, p, t] == model.v_squared[i, p, t] + tmp
-
-    model.cons_voltage_drop = pyo.Constraint(
-        model.line, model.time, rule=voltage_drop_rule,
+        
+        return tmp
+    
+    def voltage_drop_switch_lower_bound_rule(model, i, j, p, t):
+        # considering the switch status, if the switch is open (0), the voltage drop is relaxed to a very large range, which means there is no relation between the voltage at bus i and bus j; 
+        # otherwise, the voltage drop is the same as the original LinDistFlow model
+        if (i, j, p) in model.switch and (i, j, p) not in model.regulator:
+            tmp = voltage_drop_cal(model, i, j, p, t)
+            # For switches, only enforce voltage relationship when switch is closed (status=1)
+            return model.v_squared[j, p, t] - model.v_squared[i, p, t] - tmp - model.switch_state[i, j, p, time_dict_base2switch[t]] * M >= -M + -epsilon
+        else:
+            return pyo.Constraint.Skip
+    model.cons_voltage_drop_switch_lower_bound = pyo.Constraint(
+        model.switch, model.time, rule=voltage_drop_switch_lower_bound_rule,
+        doc="""
+        The lower bound of the voltage drop constraint at switch from bus i to bus j, phase p, time t in per unit.
+        """
+    )
+    def voltage_drop_switch_upper_bound_rule(model, i, j, p, t):
+        if (i, j, p) in model.switch and (i, j, p) not in model.regulator:
+            tmp = voltage_drop_cal(model, i, j, p, t)
+            return model.v_squared[j, p, t] - model.v_squared[i, p, t] - tmp + model.switch_state[i, j, p, time_dict_base2switch[t]] * M <= M + epsilon
+        else:
+            return pyo.Constraint.Skip
+    model.cons_voltage_drop_switch_upper_bound = pyo.Constraint(
+        model.switch, model.time, rule=voltage_drop_switch_upper_bound_rule,
+        doc="""
+        The upper bound of the voltage drop constraint at switch from bus i to bus j, phase p, time t in per unit.
+        """
+    )
+    def voltage_line_rule(model, i, j, p, t):
+        if (i, j, p) not in model.switch and (i, j, p) not in model.regulator:
+            tmp = voltage_drop_cal(model, i, j, p, t)
+            return model.v_squared[j, p, t] - model.v_squared[i, p, t] == tmp
+        else:
+            return pyo.Constraint.Skip
+    model.cons_voltage_drop_line = pyo.Constraint(
+        model.line, model.time, rule=voltage_line_rule,
         doc="""
         The voltage drop constraint at line from bus i to bus j, phase p, time t in per unit.
         
         Refer to the 3-phase LinDistFlow model (https://ieeexplore.ieee.org/document/7741261) for more details.
+        """
+    )
+    def voltage_regulator_rule(model, i, j, p, t):
+        if (i, j, p) in model.regulator:
+            return (
+                model.v_squared[j, p, t]
+                == model.v_squared[i, p, t]
+                * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625) ** 2
+            )
+        else:
+            return pyo.Constraint.Skip
+    model.cons_voltage_regulator = pyo.Constraint(
+        model.regulator, model.time, rule=voltage_regulator_rule,
+        doc="""
+        The voltage constraint at regulator from bus i to bus j, phase p, time t in per unit.
         """
     )
 
@@ -1128,7 +1253,7 @@ def lindistflow_3_phase_model(
             The tap position constraint at regulator from bus i to bus j, phase p, time t in per unit.
             """
         )
-    
+
     # TODO: Line rating constraints
     # def line_rating_rule(model, i, j, p, t):
     #     return pyo.Constraint.Skip

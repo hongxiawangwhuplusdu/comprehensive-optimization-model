@@ -18,8 +18,13 @@ BRANCH_TYPES = {
 }
 
 DEVICE_STATUS = {
-    "CLOSED": "CLOSED",
-    "OPEN": "OPEN",
+    "DISCONNECTED": "DISCONNECTED",
+    "CONNECTED": "CONNECTED",
+}
+
+SWITCH_STATE = {
+    "CLOSE": 1,
+    "OPEN": 0,
 }
 
 def parse_data(
@@ -338,7 +343,7 @@ def parse_data(
         gen_data["bus_id"] = gen_data["bus_id"].astype(str)
         if 'status' in gen_data.columns:
             gen_data['status'] = gen_data['status'].astype(str)
-            gen_data = gen_data[gen_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
+            gen_data = gen_data[gen_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
         gen_bus_ids = gen_data["bus_id"].unique().tolist()
         if not all(gen_bus in bus_ids for gen_bus in gen_bus_ids):
             logger.warning("Some gen buses are not in bus ids, they will be ignored")
@@ -410,7 +415,7 @@ def parse_data(
         cap_data["bus_id"] = cap_data["bus_id"].astype(str)
         if 'status' in cap_data.columns:
             cap_data['status'] = cap_data['status'].astype(str)
-            cap_data = cap_data[cap_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
+            cap_data = cap_data[cap_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
         cap_bus_ids = cap_data["bus_id"].unique().tolist()
         if not all(cap_bus in bus_ids for cap_bus in cap_bus_ids):
             logger.warning("Some cap buses are not in bus ids, they will be ignored")
@@ -426,7 +431,7 @@ def parse_data(
     branch_data["to_bus_id"] = branch_data["to_bus_id"].astype(str)
     if 'status' in branch_data.columns:
         branch_data['status'] = branch_data['status'].astype(str)
-        branch_data = branch_data[branch_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
+        branch_data = branch_data[branch_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
     if "name" not in branch_data.columns:
         branch_data["name"] = (
             branch_data["from_bus_id"].astype(str)
@@ -465,8 +470,6 @@ def parse_data(
         "pb_max",
         "pc_max",
     ]
-    # if 'status' in line_data.columns:
-    #     line_data = line_data[line_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
     lines = line_data[line_cols].to_dict(orient="records")
     transformer_data = branch_data[
         branch_data["type"].str.upper() == BRANCH_TYPES["TRANSFORMER"]
@@ -495,10 +498,8 @@ def parse_data(
         "pb_max",
         "pc_max",
     ]
-    # if 'status' in transformer_data.columns:
-    #     transformer_data = transformer_data[transformer_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
     transformers = transformer_data[transformer_cols].to_dict(orient="records")
-    switch_data = branch_data[branch_data["type"].str.upper() == BRANCH_TYPES["SWITCH"]]
+    switch_data = branch_data[branch_data["type"].str.upper() == BRANCH_TYPES["SWITCH"]].copy()
     switch_cols = [
         "name",
         "from_bus_id",
@@ -515,7 +516,9 @@ def parse_data(
         "xbb",
         "xbc",
         "xcc",
-        "status",
+        "state_a",
+        "state_b",
+        "state_c",
         "s_base",
         "v_ln_base",
         "z_base",
@@ -524,8 +527,9 @@ def parse_data(
         "pb_max",
         "pc_max",
     ]
-    # if 'status' in switch_data.columns:
-    #     switch_data = switch_data[switch_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
+    switch_data['state_a'] = switch_data['state_a'].str.upper().map(SWITCH_STATE)
+    switch_data['state_b'] = switch_data['state_b'].str.upper().map(SWITCH_STATE)
+    switch_data['state_c'] = switch_data['state_c'].str.upper().map(SWITCH_STATE)
     switches = switch_data[switch_cols].to_dict(orient="records")
 
     # parse reg data
@@ -534,7 +538,7 @@ def parse_data(
         reg_data["to_bus_id"] = reg_data["to_bus_id"].astype(str)
         if 'status' in reg_data.columns:
             reg_data['status'] = reg_data['status'].astype(str)
-            reg_data = reg_data[reg_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
+            reg_data = reg_data[reg_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
         if "name" not in reg_data.columns:
             reg_data["name"] = (
             reg_data["from_bus_id"].astype(str) + "-" + reg_data["to_bus_id"].astype(str) + "_reg"
@@ -570,7 +574,7 @@ def parse_data(
         bess_data["bus_id"] = bess_data["bus_id"].astype(str)
         if 'status' in bess_data.columns:
             bess_data['status'] = bess_data['status'].astype(str)
-            bess_data = bess_data[bess_data['status'].str.upper() != DEVICE_STATUS["OPEN"]]
+            bess_data = bess_data[bess_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
         bess_bus_ids = bess_data["bus_id"].unique().tolist()
         assert all(
             bess_bus in bus_ids for bess_bus in bess_bus_ids
