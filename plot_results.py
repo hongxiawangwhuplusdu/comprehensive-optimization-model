@@ -1,0 +1,255 @@
+import pandas as pd
+import numpy as np
+from pyomo.environ import value
+import xlsxwriter
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+
+#voltage
+v_squared_data = {}
+for index in sorted(model.v_squared.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in v_squared_data:
+        v_squared_data[(bus, phase)] = []
+    v_squared_data[(bus, phase)].append(value(model.v_squared[bus, phase, t]))
+
+voltage_data = {key: [np.sqrt(v) for v in values] for key, values in v_squared_data.items()}
+
+
+# Create interactive plot
+fig = go.Figure()
+for node, voltages in voltage_data.items():
+    fig.add_trace(go.Scatter(x=list(range(24)), y=voltages, mode='lines', name=f'Node {node[0]} Phase {node[1]}'))
+
+fig.update_layout(
+    title='Voltage at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='Voltage (p.u.)',
+    legend_title='Nodes and Phases',
+    hovermode='x unified'
+)
+
+# Save to HTML
+fig.write_html('voltage_plot.html')
+
+
+# PV output
+pv_output_data = {}
+for index in sorted(model.gen_p.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in pv_output_data:
+        pv_output_data[(bus, phase)] = []
+    pv_output_data[(bus, phase)].append(value(model.gen_p[bus, phase, t])*1000)
+
+
+
+fig = go.Figure()
+for node, outputs in pv_output_data.items():
+    fig.add_trace(go.Scatter(x=list(range(24)), y=outputs, mode='lines', name=f'Node {node[0]} Phase {node[1]}'))
+
+fig.update_layout(
+    title='PV Output at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='Output (p.u.)',
+    legend_title='Nodes and Phases/kW',
+    hovermode='x unified'
+)   
+fig.write_html('pv_output_plot.html')
+
+
+# BESS CHARGE
+bess_charge_data = {}
+for index in sorted(model.bess_charge_p.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in bess_charge_data:
+        bess_charge_data[(bus, phase)] = []
+    bess_charge_data[(bus, phase)].append(value(model.bess_charge_p[bus, phase, t])*1000)
+
+
+fig = go.Figure()
+fig = make_subplots(rows=3, cols=1)
+bess_list = list(bess_charge_data.items())
+
+for i in range(3):  # First three BESS
+    node, outputs = bess_list[i]
+    fig.add_trace(
+        go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', 
+                   name=f'Node {node[0]} Phase {node[1]}'),
+        row=1, col=1
+    )
+
+for i in range(3, 6):  # Next three BESS
+    node, outputs = bess_list[i]
+    fig.add_trace(
+        go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', 
+                   name=f'Node {node[0]} Phase {node[1]}'),
+        row=2, col=1
+    )
+
+for i in range(6, 9):  # Next three BESS
+    node, outputs = bess_list[i]
+    fig.add_trace(
+        go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', 
+                   name=f'Node {node[0]} Phase {node[1]}'),
+        row=3, col=1
+    )
+
+fig.update_layout(
+    title='BESS Charge at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='Charge (kW)',
+    legend_title='Nodes and Phases/kW',
+    hovermode='x unified'
+)
+fig.write_html('bess_charge_plot.html')
+
+
+# BESS DISCHARGE                            
+bess_discharge_data = {}
+for index in sorted(model.bess_discharge_p.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in bess_discharge_data:
+        bess_discharge_data[(bus, phase)] = []
+    bess_discharge_data[(bus, phase)].append(value(model.bess_discharge_p[bus, phase, t])*1000)
+
+fig = go.Figure()
+fig = make_subplots(rows=3, cols=1)
+bess_list = list(bess_discharge_data.items())
+
+for i in range(3):  # First three BESS
+    node, outputs = bess_list[i]
+    fig.add_trace(
+        go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', 
+                   name=f'Node {node[0]} Phase {node[1]}'),
+        row=1, col=1
+    )
+
+for i in range(3, 6):  # Next three BESS
+    node, outputs = bess_list[i]
+    fig.add_trace(
+        go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', 
+                   name=f'Node {node[0]} Phase {node[1]}'),
+        row=2, col=1
+    )
+
+for i in range(6, 9):  # Next three BESS
+    node, outputs = bess_list[i]
+    fig.add_trace(
+        go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', 
+                   name=f'Node {node[0]} Phase {node[1]}'),
+        row=3, col=1
+    )
+fig.update_layout(
+    title='BESS Discharge at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='Discharge (p.u.)',
+    legend_title='Nodes and Phases/kW',
+    hovermode='x unified'
+)
+fig.write_html('bess_discharge_plot.html')
+
+
+# BESS SOC
+bess_soc_data = {}
+for index in model.bess_soc:
+    bus, phase, t = index
+    if (bus, phase) not in bess_soc_data:           
+        bess_soc_data[(bus, phase)] = []
+    bess_soc_data[(bus, phase)].append(value(model.bess_soc[bus, phase, t]))
+  
+
+fig = go.Figure()
+bar_width = 0.06  # Adjust bar width for visibility
+
+for node, outputs in bess_soc_data.items():
+    fig.add_trace(go.Bar(
+        x=list(range(24)), 
+        y=outputs, 
+        name=f'Node {node[0]} Phase {node[1]}',
+        width=[bar_width] * 24  # Keep bar width uniform
+    ))
+
+fig.update_layout(  
+    title='BESS SOC at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='SOC (p.u.)',
+    legend_title='Nodes and Phases',
+    hovermode='x unified'
+)
+fig.write_html('bess_soc_plot.html')
+
+#SWITCH STATE
+switch_state_data = {}
+for index in sorted(model.switch_state.keys()):
+    from_bus, to_bus, phase, t = index
+    if (from_bus, to_bus, phase) not in switch_state_data:
+        switch_state_data[(from_bus, to_bus, phase)] = []
+    switch_state_data[(from_bus, to_bus, phase)].append(value(model.switch_state[from_bus, to_bus, phase, t]))
+
+
+
+fig = go.Figure()
+for node, outputs in switch_state_data.items():
+    fig.add_trace(go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', name=f'Node {node[0]} to node {node[1]} phase {node[2]}'))   
+
+fig.update_layout(
+    title='Switch State at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='State',
+    legend_title='Nodes and Phases',
+    hovermode='x unified'
+)   
+fig.write_html('switch_state_plot.html')
+
+#REGULATOR TAP
+regulator_tap_data = {}
+for index in sorted(model.regulator_tap.keys()):               
+    from_bus, to_bus,phase, t = index
+    if (from_bus, to_bus, phase) not in regulator_tap_data:
+        regulator_tap_data[(from_bus, to_bus, phase)] = []
+    regulator_tap_data[(from_bus, to_bus, phase)].append(value(model.regulator_tap[from_bus, to_bus, phase, t]))          
+
+
+fig = go.Figure()
+for node, outputs in regulator_tap_data.items():
+    fig.add_trace(go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', name=f'Node {node[0]} to node {node[1]} phase {node[2]}'))
+
+fig.update_layout(
+    title='Regulator Tap at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='Tap',
+    legend_title='Nodes and Phases',
+    hovermode='x unified'   
+)
+fig.write_html('regulator_tap_plot.html')
+
+
+
+# Create a Pandas Excel writer using openpyxl as the engine
+writer = pd.ExcelWriter('SWITCH_only.xlsx', engine='xlsxwriter')
+
+
+df = pd.DataFrame(voltage_data)
+df.to_excel(writer, sheet_name='voltage_data')
+
+df = pd.DataFrame(pv_output_data)
+df.to_excel(writer, sheet_name='pv_output_data')
+
+df = pd.DataFrame(bess_charge_data)
+df.to_excel(writer, sheet_name='bess_charge_data')
+
+df = pd.DataFrame(bess_discharge_data)
+df.to_excel(writer, sheet_name='bess_discharge_data')
+
+df = pd.DataFrame(bess_soc_data)
+df.to_excel(writer, sheet_name='bess_soc_data')
+
+df = pd.DataFrame(switch_state_data)
+df.to_excel(writer, sheet_name='switch_state_data')
+
+df = pd.DataFrame(regulator_tap_data)
+df.to_excel(writer, sheet_name='regulator_tap_data')
+
+
+writer.close()

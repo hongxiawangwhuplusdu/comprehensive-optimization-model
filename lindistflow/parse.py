@@ -27,6 +27,11 @@ SWITCH_STATE = {
     "OPEN": 0,
 }
 
+CAP_STATUS = {
+    "DISCONNECTED": 0,
+    "CONNECTED": 1,
+}
+
 def parse_data(
         bus_data, 
         branch_data, 
@@ -413,18 +418,23 @@ def parse_data(
     # parse cap data
     if isinstance(cap_data, pd.DataFrame):
         cap_data["bus_id"] = cap_data["bus_id"].astype(str)
-        if 'status' in cap_data.columns:
-            cap_data['status'] = cap_data['status'].astype(str)
-            cap_data = cap_data[cap_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
+        # if 'status' in cap_data.columns:
+        #     cap_data['status'] = cap_data['status'].astype(str)
+        #     cap_data = cap_data[cap_data['status'].str.upper() != DEVICE_STATUS["DISCONNECTED"]]
         cap_bus_ids = cap_data["bus_id"].unique().tolist()
         if not all(cap_bus in bus_ids for cap_bus in cap_bus_ids):
             logger.warning("Some cap buses are not in bus ids, they will be ignored")
             cap_bus_ids = [cap_bus for cap_bus in cap_bus_ids if cap_bus in bus_ids]
         cap_data = cap_data[cap_data["bus_id"].isin(cap_bus_ids)]
-        cap_bus_cols = ["bus_id", "qa", "qb", "qc", "phases"]
+        cap_bus_cols = ["bus_id", "qa", "qb", "qc", "status", "phases"]
         cap_buses = cap_data[cap_bus_cols].to_dict(orient="records")
+        for bus in cap_buses:
+            bus['status'] = CAP_STATUS[bus['status']]
     else:
         cap_buses = []
+    
+
+
     
     # parse branch data
     branch_data["from_bus_id"] = branch_data["from_bus_id"].astype(str)

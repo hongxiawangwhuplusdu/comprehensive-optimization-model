@@ -38,7 +38,7 @@ def load_cyme_model(cyme_study_path):
     return bus, branch, regulator, capacitor, pv, bess
 
 
-def build_opf_model(if_opt_Q=False, if_opt_reg_tap=False, if_opt_switch_state=False, time=[i for i in range(24)], time_dict_base2reg={0: 0}, time_dict_base2switch={0: 0}, obj_weights={}, extra_load_scaling_factor=1):
+def build_opf_model(if_opt_Q=False, if_opt_reg_tap=False, if_opt_switch_state=False, if_opt_cap_state=False, time=[i for i in range(24)], time_dict_base2reg={0: 0}, time_dict_base2switch={0: 0}, time_dict_base2cap={0: 0}, obj_weights={}, extra_load_scaling_factor=1):
     case_folder = "cyme_model_ieee123_export"
     folder = f"C:/Users/hongxiawang/OneDrive - University of Denver/DU/Eaton/DER2025/derms_demo_final/cases/csv/{case_folder}"
 
@@ -118,6 +118,7 @@ def build_opf_model(if_opt_Q=False, if_opt_reg_tap=False, if_opt_switch_state=Fa
         time=time,
         time_dict_base2reg=time_dict_base2reg,
         time_dict_base2switch=time_dict_base2switch,
+        time_dict_base2cap=time_dict_base2cap,
         grid_unit_price_profiles=grid_unit_price_profiles,
         load_profiles=load_profiles,
         gen_profiles=gen_profiles,
@@ -126,6 +127,7 @@ def build_opf_model(if_opt_Q=False, if_opt_reg_tap=False, if_opt_switch_state=Fa
         if_opt_Q=if_opt_Q,
         if_opt_reg_tap=if_opt_reg_tap,
         if_opt_switch_state=if_opt_switch_state,
+        if_opt_cap_state=if_opt_cap_state,
         obj_weights=obj_weights
     )
     return model
@@ -143,10 +145,11 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
         logger.info(f"using init_strategy as {init_strategy}")
         try:
             results = solver.solve(model, init_strategy=init_strategy,
+                                    strategy='OA',
                                     mip_solver="glpk", 
                                     nlp_solver="ipopt", 
-                                    constraint_tolerance=1e-6, 
-                                    time_limit=3600,
+                                    constraint_tolerance=1e-5, 
+                                    time_limit=1200,
                                     tee=True)
             break
         except Exception as e:
@@ -169,7 +172,7 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
 def solve_opf_model_glpk(model, max_retry=3):
     solver = pyo.SolverFactory("glpk")
     solver._version_timeout = 5
-    retry = 0
+    retry = 1
     while retry < max_retry:
         try:
             results = solver.solve(model, tee=True)
@@ -761,10 +764,13 @@ if __name__ == "__main__":
     total_opt_hours = 24
     
     if_opt_reg_tap = True
-    if_opt_reg_tap_every_x_hours = 4
+    if_opt_reg_tap_every_x_hours = 8
 
     if_opt_switch_state = True
-    if_opt_switch_state_every_x_hours = 6
+    if_opt_switch_state_every_x_hours = 8
+
+    if_opt_cap_state = True
+    if_opt_cap_state_every_x_hours = 8
 
     obj_weights = {
         'energy_cost': 1,
@@ -779,9 +785,10 @@ if __name__ == "__main__":
     time = [i for i in range(total_opt_hours)]
     time_dict_base2reg = {t: t // if_opt_reg_tap_every_x_hours for t in range(total_opt_hours)}
     time_dict_base2switch = {t: t // if_opt_switch_state_every_x_hours for t in range(total_opt_hours)}
-    model = build_opf_model(if_opt_Q, if_opt_reg_tap, if_opt_switch_state, time, time_dict_base2reg, time_dict_base2switch, obj_weights)
+    time_dict_base2cap = {t: t // if_opt_cap_state_every_x_hours for t in range(total_opt_hours)}
+    model = build_opf_model(if_opt_Q, if_opt_reg_tap, if_opt_switch_state, if_opt_cap_state, time, time_dict_base2reg, time_dict_base2switch, time_dict_base2cap, obj_weights)
 
-    ## skip some switch state optimization
+    # skip some switch state optimization
     all_switches = [('61', '610', 1), ('95', '228', 1), ('150', '149', 1), ('250', '251', 1), ('300', '350', 1), ('450', '450-451', 1), ('151', '300', 0), ('13', '152', 1), ('18', '135', 1), ('54', '94', 0), ('60', '160', 1), ('97', '197', 1)]
     skiped_switches = [('61', '610', 1), ('95', '228', 1), ('150', '149', 1), ('250', '251', 1), ('300', '350', 1), ('450', '450-451', 1)]
     # skiped_switches += [('97', '197', 1)]
@@ -789,12 +796,28 @@ if __name__ == "__main__":
     can_be_opt_switches = [('151', '300', 0), ('54', '94', 0), ('13', '152', 1) ]
     candidate_switches = [switch for switch in all_switches if switch not in skiped_switches + can_not_be_opt_switches + can_be_opt_switches]
     
+    #fix the regulators tap position
+    # all_regulators = [('150', '149', 'a', 0, 2.0), ('150', '149', 'a', 1, 2.0), 
+    #                   ('150', '149', 'b', 0, 1.0), ('150', '149', 'b', 1, 1.0), 
+    #                   ('150', '149', 'c', 0, 1.0), ('150', '149', 'c', 1, 1.0), 
+    #                   ('160', '67', 'a', 0, 2.0), ('160', '67', 'a', 1, 1.0), 
+    #                   ('160', '67', 'b', 0, 1.0), ('160', '67', 'b', 1, 0.0), 
+    #                   ('160', '67', 'c', 0, 2.0), ('160', '67', 'c', 1, 2.0),
+    #                   ('25', '26', 'a', 0, 1.0), ('25', '26', 'a', 1, 0.0),
+    #                   ('25', '26', 'c', 0, 1.0), ('25', '26', 'c', 1, 0.0),
+    #                   ('9', '14', 'a', 0, 0.0), ('9', '14', 'a', 1, 0.0)]
+    
+    # for regulator in all_regulators:
+    #     i, j, p, t, s = regulator
+    #     model.regulator_tap[i, j, p, t].fix(s)
+
+    # OPTIMIZE SWITCH STATE, FIX THE SWITCH STATE CONNECTED TO LOAD/FEEDER
     for switch in all_switches:
         if switch in skiped_switches:
             i, j, s = switch
             model.switch_state[i, j, :, :].fix(s)
-    # model.switch_state['18', '135', :, :].fix(0)
-    #print('regulators', regulators)
+    
+   
     results = solve_opf_model_mindtpy(model)
     pv_setpoints, bess_setpoints, bess_socs = get_opf_decision_variable_values(model, 0)
     print(pv_setpoints, bess_setpoints, bess_socs)

@@ -21,6 +21,7 @@ def lindistflow_3_phase_model(
     time=None,
     time_dict_base2reg=None,
     time_dict_base2switch=None,
+    time_dict_base2cap=None,
     grid_unit_price_profiles=None,
     load_profiles=None,
     gen_profiles=None,
@@ -32,6 +33,7 @@ def lindistflow_3_phase_model(
     if_opt_Q=False,
     if_opt_reg_tap=False,
     if_opt_switch_state=False,
+    if_opt_cap_state=False,
     plot_network=False,
     obj_weights={},
     mutable=True,
@@ -228,6 +230,9 @@ def lindistflow_3_phase_model(
     if time_dict_base2switch is None:
         time_dict_base2switch = {0: 0}
 
+    if time_dict_base2cap is None:
+        time_dict_base2cap = {0: 0}
+
     if grid_unit_price_profiles is None:
         grid_unit_price_profiles = 20   # if no grid unit price profiles, assume constant price of 20 $/MWh
 
@@ -297,6 +302,7 @@ def lindistflow_3_phase_model(
     model.slack = pyo.Set(initialize=slack, dimen=2, doc="Slack bus, only 1 in a system.")
     model.gen = pyo.Set(initialize=list(gen_buses.keys()), dimen=2, doc="Generator such as DER.")
     model.cap = pyo.Set(initialize=list(cap_buses.keys()), dimen=2, doc="Capacitor.")
+    model.cap_bus_ids = pyo.Set(initialize=[bus_id for bus_id, phase in cap_buses.keys()], dimen=1, doc="Capacitor Bus IDs.")
     # model.phase = pyo.Set(initialize=["a", "b", "c"])
     model.time = pyo.Set(initialize=time, doc="Time for period optimization.")
     model.time_reg = pyo.Set(initialize=list(time_dict_base2reg.values()), doc="Time for period optimization for regulators.")
@@ -331,18 +337,54 @@ def lindistflow_3_phase_model(
             Where i is the bus id, p is the phase, t is the time.
             """
         )
-        model.load_q = pyo.Param(
+        #load reactive power is based on the state of the capacitor and the load reactive power, if 
+        if if_opt_cap_state:
+            model.cap_state = pyo.Var(
+            model.cap_bus_ids,
+            model.time_switch,
+            within=pyo.Binary,
+            initialize=lambda model, i, t: cap_buses.get((i, 'a'), {}).get("status", 1) if (i, 'a') in cap_buses else 
+                                            cap_buses.get((i, 'b'), {}).get("status", 1) if (i, 'b') in cap_buses else 
+                                            cap_buses.get((i, 'c'), {}).get("status", 1),
+            doc="""
+            The state of the capacitor at bus i, phase p, time t in per unit.   
+            """
+        )
+            model.load_q = pyo.Var(
+                model.bus,
+                model.time,
+                within=pyo.Reals,
+                doc="""
+                The reactive power load at bus i, phase p, time t in per unit.
+                """
+            )
+
+            def cap_load(model, i, p, t):
+               return model.load_q[i, p, t] == (load_buses.get((i, p), {}).get("ql_" + p, 0) 
+                                                - extra_gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'q', 0) 
+                                                - cap_buses.get((i, p), {}).get("q" + p, 0) * model.cap_state[i, time_dict_base2cap[t]])
+            
+             
+
+            model.cap_load_con = pyo.Constraint(model.cap, model.time, rule=cap_load)
+
+                
+        else:
+            model.load_q = pyo.Param(
             model.bus,
             model.time,
             within=pyo.Reals,
             initialize=lambda model, i, p, t: load_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'ql_{p}', 0) 
             - extra_gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'q', 0)
-            - cap_buses.get((i, p), {}).get("q" + p, 0),
+            - cap_buses.get((i, p), {}).get("q" + p, 0) * cap_buses.get((i, p), {}).get("status", 1),
             mutable=mutable,
             doc="""
             The reactive power load at bus i, phase p, time t in per unit. The capacitor is modeled as negative reactive load and subtracted from the load.
             """
         )
+        
+
+
     else:
         model.load_p = pyo.Param(
             model.bus,
@@ -355,18 +397,52 @@ def lindistflow_3_phase_model(
             The real power load at bus i, phase p, time t in per unit.
             """
         )
-        model.load_q = pyo.Param(
+
+        if if_opt_cap_state:
+            model.cap_state = pyo.Var(
+            model.cap_bus_ids,
+            model.time_switch,
+            within=pyo.Binary,
+            initialize=lambda model, i, t: cap_buses.get((i, 'a'), {}).get("status", 1) if (i, 'a') in cap_buses else 
+                                            cap_buses.get((i, 'b'), {}).get("status", 1) if (i, 'b') in cap_buses else 
+                                            cap_buses.get((i, 'c'), {}).get("status", 1),
+            doc="""
+            The state of the capacitor at bus i, time t in per unit.   
+            """
+        )
+            
+            model.load_q = pyo.Var(
+                model.bus,
+                model.time,
+                within=pyo.Reals,
+                doc="""
+                The reactive power load at bus i, phase p, time t in per unit.
+                """
+            )
+
+            def cap_load(model, i, p, t):
+                return model.load_q[i, p, t] == (load_buses.get((i, p), {}).get("ql_" + p, 0) 
+                                                 - extra_gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'q', 0) 
+                                                 - cap_buses.get((i, p), {}).get("q" + p, 0) * model.cap_state[i, time_dict_base2cap[t]])
+
+            model.cap_load_con = pyo.Constraint(model.cap, model.time, rule=cap_load)
+
+                
+        else:
+            model.load_q = pyo.Param(
             model.bus,
             model.time,
             within=pyo.Reals,
-            initialize=lambda model, i, p, t: load_buses.get((i, p), {}).get("ql_" + p, 0)
+            initialize=lambda model, i, p, t: load_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'ql_{p}', 0) 
             - extra_gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'q', 0)
-            - cap_buses.get((i, p), {}).get("q" + p, 0),
+            - cap_buses.get((i, p), {}).get("q" + p, 0) * cap_buses.get((i, p), {}).get("status", 1),
             mutable=mutable,
             doc="""
             The reactive power load at bus i, phase p, time t in per unit. The capacitor is modeled as negative reactive load and subtracted from the load.
             """
         )
+
+
 
     model.line_rating = pyo.Param(
         model.line,
@@ -767,6 +843,7 @@ def lindistflow_3_phase_model(
             model.time_reg,
             within=pyo.Integers,
             initialize=lambda model, i, j, p, t: regulators[i, j, p].get(f"tap_{p}", 0),
+            
             doc="""
             The tap position of the regulator from bus i to bus j, phase p in per unit.
 
@@ -810,6 +887,8 @@ def lindistflow_3_phase_model(
             Binary variable: 0 = open, 1 = closed
             """
         )
+
+   
 
     if if_opt_Q:
         model.gen_q = pyo.Var(
