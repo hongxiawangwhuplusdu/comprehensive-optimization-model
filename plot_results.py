@@ -224,10 +224,29 @@ fig.update_layout(
 )
 fig.write_html('regulator_tap_plot.html')
 
+cap_state_data = {}
+for index in sorted(model.cap_state.keys()):               
+    bus, t = index
+    if (bus) not in cap_state_data:
+        cap_state_data[bus] = []
+    cap_state_data[bus].append(value(model.cap_state[bus, t]))          
 
+
+fig = go.Figure()
+for node, outputs in cap_state_data.items():
+    fig.add_trace(go.Scatter(x=list(range(24)), y=outputs, mode='lines', line_shape='hv', name=f'Node {node}'))
+
+fig.update_layout(
+    title='Capacitor State at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='State',
+    legend_title='Nodes and Phases',
+    hovermode='x unified'   
+)
+fig.write_html('cap_state_plot.html')
 
 # Create a Pandas Excel writer using openpyxl as the engine
-writer = pd.ExcelWriter('SWITCH_only.xlsx', engine='xlsxwriter')
+writer = pd.ExcelWriter('regulator_switch_cap.xlsx', engine='xlsxwriter')
 
 
 df = pd.DataFrame(voltage_data)
@@ -250,6 +269,9 @@ df.to_excel(writer, sheet_name='switch_state_data')
 
 df = pd.DataFrame(regulator_tap_data)
 df.to_excel(writer, sheet_name='regulator_tap_data')
+
+df = pd.DataFrame(cap_state_data)
+df.to_excel(writer, sheet_name='cap_state_data')
 
 
 writer.close()

@@ -764,13 +764,13 @@ if __name__ == "__main__":
     total_opt_hours = 24
     
     if_opt_reg_tap = True
-    if_opt_reg_tap_every_x_hours = 8
+    if_opt_reg_tap_every_x_hours = 4
 
     if_opt_switch_state = True
-    if_opt_switch_state_every_x_hours = 8
+    if_opt_switch_state_every_x_hours = 6
 
     if_opt_cap_state = True
-    if_opt_cap_state_every_x_hours = 8
+    if_opt_cap_state_every_x_hours = 6
 
     obj_weights = {
         'energy_cost': 1,

@@ -45527,3 +45527,64 @@ No value for uninitialized NumericValue object gen_p['66',b,0]
 2025-02-28 13:45:44,488 - pyomo - INFO - using init_strategy as rNLP
 2025-02-28 13:48:02,565 - pyomo - INFO - using init_strategy as rNLP
 2025-02-28 13:49:46,141 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 15:49:19,156 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 16:04:37,409 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 16:10:30,154 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 16:22:30,242 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 16:25:22,235 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 16:32:00,257 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cap_load_con with index ('90', 0):
+TypeError: lindistflow_3_phase_model.<locals>.cap_load() missing 1 required positional argument: 't'
+2025-02-28 16:32:00,258 - pyomo.core - ERROR - Constructing component 'cap_load_con' from data=None failed:
+    TypeError: lindistflow_3_phase_model.<locals>.cap_load() missing 1 required positional argument: 't'
+2025-02-28 16:48:31,910 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 16:54:01,718 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 17:01:36,459 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 17:22:27,953 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 17:31:45,032 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 17:37:15,941 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cap_load_con with index ('35', 'c', 0):
+KeyError: "Index '('35', 'c', 0)' is not valid for indexed component 'cap_state'"
+2025-02-28 17:37:15,942 - pyomo.core - ERROR - Constructing component 'cap_load_con' from data=None failed:
+    KeyError: "Index '('35', 'c', 0)' is not valid for indexed component 'cap_state'"
+2025-02-28 19:08:44,127 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('49', 'b', 0):
+KeyError: "Index '('49', 'b', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:08:44,129 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    KeyError: "Index '('49', 'b', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:11:06,646 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('49', 'a', 0):
+KeyError: "Index '('49', 'a', 0)' is not valid for indexed component 'cap_state'"
+2025-02-28 19:11:06,647 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    KeyError: "Index '('49', 'a', 0)' is not valid for indexed component 'cap_state'"
+2025-02-28 19:13:34,684 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 19:26:19,588 - pyomo.core.base.set - WARNING - DEPRECATED: Using __getitem__ to return a set value from its (ordered)
+position is deprecated.  Please use at()  (deprecated in 6.1, will be
+removed in (or after) 7.0)
+(called from c:\Users\hongxiawang\OneDrive - University of Denver\DU\Eaton\DER2025\derms_demo_final\lindistflow\lindistflow_model.py:1110)
+2025-02-28 19:26:19,589 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('101', 'c', 0):
+IndexError: Set 'cap' positional indices must be integers, not tuple
+2025-02-28 19:26:19,590 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    IndexError: Set 'cap' positional indices must be integers, not tuple
+2025-02-28 19:29:20,255 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('12', 'b', 0):
+AttributeError: 'ConcreteModel' object has no attribute 'cap_q'
+2025-02-28 19:29:20,255 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    AttributeError: 'ConcreteModel' object has no attribute 'cap_q'
+2025-02-28 19:30:39,132 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('93', 'c', 0):
+KeyError: "Index '('93', 'c', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:30:39,133 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    KeyError: "Index '('93', 'c', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:31:39,846 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('80', 'b', 0):
+KeyError: "Index '('80', 'b', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:31:39,847 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    KeyError: "Index '('80', 'b', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:32:04,495 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_reactive_power_balance with index ('93', 'a', 0):
+KeyError: "Index '('93', 'a', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 19:32:04,496 - pyomo.core - ERROR - Constructing component 'cons_reactive_power_balance' from data=None failed:
+    KeyError: "Index '('93', 'a', 0)' is not valid for indexed component 'load_q_cap'"
+2025-02-28 20:14:26,452 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 20:17:26,162 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 20:17:26,162 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 20:19:09,870 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 20:20:49,337 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 20:23:54,928 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 21:22:14,642 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 21:50:02,300 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 21:52:17,426 - pyomo - INFO - using init_strategy as rNLP
+2025-02-28 22:00:25,902 - pyomo - INFO - using init_strategy as rNLP
