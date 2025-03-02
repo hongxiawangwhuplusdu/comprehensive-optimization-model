@@ -139,7 +139,7 @@ INITIAL_STRATEGIES = ["rNLP", "max_binary", "initial_binary"]
 def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
     solver = pyo.SolverFactory("mindtpy")  # mixed integer non-linear
     solver._version_timeout = 5  # however many seconds you choose
-    retry = 0
+    retry = 1
     while retry < max_retry:
         init_strategy = INITIAL_STRATEGIES[retry]
         logger.info(f"using init_strategy as {init_strategy}")
@@ -172,7 +172,7 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
 def solve_opf_model_glpk(model, max_retry=3):
     solver = pyo.SolverFactory("glpk")
     solver._version_timeout = 5
-    retry = 1
+    retry = 0
     while retry < max_retry:
         try:
             results = solver.solve(model, tee=True)
@@ -763,13 +763,13 @@ if __name__ == "__main__":
     
     total_opt_hours = 24
     
-    if_opt_reg_tap = True
+    if_opt_reg_tap = False
     if_opt_reg_tap_every_x_hours = 4
 
     if_opt_switch_state = True
     if_opt_switch_state_every_x_hours = 6
 
-    if_opt_cap_state = True
+    if_opt_cap_state =  True
     if_opt_cap_state_every_x_hours = 6
 
     obj_weights = {

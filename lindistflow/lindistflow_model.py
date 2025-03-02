@@ -1112,7 +1112,7 @@ def lindistflow_3_phase_model(
         if (i, p) in model.gen:
             gen_q += model.gen_q[i, p, t]
         if (i, p) in model.cap:
-            gen_q += -1 * model.load_q_cap[i, p, t] * model.cap_state[i, time_dict_base2cap[t]]
+            gen_q += model.load_q_cap[i, p, t] * model.cap_state[i, time_dict_base2cap[t]]
         incoming = 0
         outgoing = 0
         for k, l, _p in model.line:
@@ -1125,7 +1125,7 @@ def lindistflow_3_phase_model(
                     flag = True
         if not flag:
             return pyo.Constraint.Skip
-        return gen_q == outgoing - incoming
+        return gen_q - model.load_q[i, p, t] == outgoing - incoming
 
     model.cons_reactive_power_balance = pyo.Constraint(
         model.bus, model.time, rule=reactive_power_balance_rule,

@@ -45588,3 +45588,31 @@ KeyError: "Index '('93', 'a', 0)' is not valid for indexed component 'load_q_cap
 2025-02-28 21:50:02,300 - pyomo - INFO - using init_strategy as rNLP
 2025-02-28 21:52:17,426 - pyomo - INFO - using init_strategy as rNLP
 2025-02-28 22:00:25,902 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:23:47,547 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:35:33,222 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:40:33,156 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:48:20,708 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:50:59,131 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:53:03,507 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 11:56:25,981 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 11:56:25,981 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:03:14,780 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:07:04,414 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:09:06,290 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:11:15,164 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:27:31,734 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:29:32,503 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:34:29,707 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 12:44:09,981 - pyomo - INFO - using init_strategy as max_binary
+2025-03-02 13:04:50,119 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-02 13:07:17,671 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 13:16:57,189 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 13:20:44,935 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 13:23:10,198 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 13:29:58,746 - pyomo - INFO - using init_strategy as rNLP
+2025-03-02 13:50:36,018 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-02 13:56:16,836 - pyomo - INFO - using init_strategy as max_binary
