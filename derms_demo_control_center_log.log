@@ -45616,3 +45616,289 @@ No value for uninitialized NumericValue object gen_p['66',b,0]
     (object: <class 'pyomo.core.base.var.VarData'>)
 No value for uninitialized NumericValue object gen_p['66',b,0]
 2025-03-02 13:56:16,836 - pyomo - INFO - using init_strategy as max_binary
+2025-03-03 15:41:15,036 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 15:48:51,748 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 16:47:36,947 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 16:52:09,653 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 17:03:01,065 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 17:05:45,846 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 17:17:09,630 - pyomo - INFO - using init_strategy as max_binary
+2025-03-03 17:20:18,815 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-03 17:21:06,872 - pyomo - INFO - using init_strategy as max_binary
+2025-03-03 17:23:25,818 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-03 17:25:39,997 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 17:29:59,840 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 17:37:12,854 - pyomo - INFO - using init_strategy as rNLP
+2025-03-03 17:57:50,351 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-03 17:59:33,856 - pyomo - INFO - using init_strategy as max_binary
+2025-03-03 18:19:58,083 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 14:10:33,286 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 14:11:13,018 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 15:45:05,541 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 15:45:05,541 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 15:45:45,427 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+KeyError: "Index '('66', 0)' is not valid for indexed component 'gen_p'"
+2025-03-07 15:45:45,429 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    KeyError: "Index '('66', 0)' is not valid for indexed component 'gen_p'"
+2025-03-07 15:52:07,142 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+KeyError: "Index '('66', 'b')' is not valid for indexed component 'gen_s_bounds'"
+2025-03-07 15:52:07,143 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    KeyError: "Index '('66', 'b')' is not valid for indexed component 'gen_s_bounds'"
+2025-03-07 15:57:39,057 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+PyomoException: Cannot convert non-constant Pyomo expression (gen_p['66',b,0]  <=  0.003965) to bool.
+This error is usually caused by using a Var, unit, or mutable Param in a
+Boolean context such as an "if" statement, or when checking container
+membership or equality. For example,
+    >>> m.x = Var()
+    >>> if m.x >= 1:
+    ...     pass
+and
+    >>> m.y = Var()
+    >>> if m.y in [m.x, m.y]:
+    ...     pass
+would both cause this exception.
+2025-03-07 15:57:39,058 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    PyomoException: Cannot convert non-constant Pyomo expression (gen_p['66',b,0]  <=  0.003965) to bool.
+This error is usually caused by using a Var, unit, or mutable Param in a
+Boolean context such as an "if" statement, or when checking container
+membership or equality. For example,
+    >>> m.x = Var()
+    >>> if m.x >= 1:
+    ...     pass
+and
+    >>> m.y = Var()
+    >>> if m.y in [m.x, m.y]:
+    ...     pass
+would both cause this exception.
+2025-03-07 16:08:19,029 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+PyomoException: Cannot convert non-constant Pyomo expression (gen_p['66',b,0]  <=  0.003965) to bool.
+This error is usually caused by using a Var, unit, or mutable Param in a
+Boolean context such as an "if" statement, or when checking container
+membership or equality. For example,
+    >>> m.x = Var()
+    >>> if m.x >= 1:
+    ...     pass
+and
+    >>> m.y = Var()
+    >>> if m.y in [m.x, m.y]:
+    ...     pass
+would both cause this exception.
+2025-03-07 16:08:19,029 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+PyomoException: Cannot convert non-constant Pyomo expression (gen_p['66',b,0]  <=  0.003965) to bool.
+This error is usually caused by using a Var, unit, or mutable Param in a
+Boolean context such as an "if" statement, or when checking container
+membership or equality. For example,
+    >>> m.x = Var()
+    >>> if m.x >= 1:
+    ...     pass
+and
+    >>> m.y = Var()
+    >>> if m.y in [m.x, m.y]:
+    ...     pass
+would both cause this exception.
+2025-03-07 16:08:19,030 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    PyomoException: Cannot convert non-constant Pyomo expression (gen_p['66',b,0]  <=  0.003965) to bool.
+This error is usually caused by using a Var, unit, or mutable Param in a
+Boolean context such as an "if" statement, or when checking container
+membership or equality. For example,
+    >>> m.x = Var()
+    >>> if m.x >= 1:
+    ...     pass
+and
+    >>> m.y = Var()
+    >>> if m.y in [m.x, m.y]:
+    ...     pass
+would both cause this exception.
+2025-03-07 16:08:19,030 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    PyomoException: Cannot convert non-constant Pyomo expression (gen_p['66',b,0]  <=  0.003965) to bool.
+This error is usually caused by using a Var, unit, or mutable Param in a
+Boolean context such as an "if" statement, or when checking container
+membership or equality. For example,
+    >>> m.x = Var()
+    >>> if m.x >= 1:
+    ...     pass
+and
+    >>> m.y = Var()
+    >>> if m.y in [m.x, m.y]:
+    ...     pass
+would both cause this exception.
+2025-03-07 16:20:35,219 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_constraint with index ('66', 'b', 0):
+TypeError: 'ParamData' object is not subscriptable
+2025-03-07 16:20:35,221 - pyomo.core - ERROR - Constructing component 'q_zero_constraint' from data=None failed:
+    TypeError: 'ParamData' object is not subscriptable
+2025-03-07 16:20:35,221 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+TypeError: 'ParamData' object is not subscriptable
+2025-03-07 16:20:35,223 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    TypeError: 'ParamData' object is not subscriptable
+2025-03-07 16:37:29,325 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_constraint with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:37:29,326 - pyomo.core - ERROR - Constructing component 'q_zero_constraint' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:37:29,327 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:37:29,327 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:42:30,531 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_constraint with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:42:30,534 - pyomo.core - ERROR - Constructing component 'q_zero_constraint' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:42:30,535 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:42:30,535 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:44:25,196 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_constraint with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:44:25,197 - pyomo.core - ERROR - Constructing component 'q_zero_constraint' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:44:25,198 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:44:25,198 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:58:53,502 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_constraint with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:58:53,503 - pyomo.core - ERROR - Constructing component 'q_zero_constraint' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:58:53,504 - pyomo.core - ERROR - Rule failed when generating expression for Constraint cons_gen_q_bounds with index ('66', 'b', 0):
+TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 16:58:53,505 - pyomo.core - ERROR - Constructing component 'cons_gen_q_bounds' from data=None failed:
+    TypeError: unsupported operand type(s) for >>: 'float' and 'VarData'
+2025-03-07 19:11:32,412 - pyomo.core - ERROR - Rule failed when initializing variable for Var x with index None:
+ValueError: Potentially variable input of type 'MonomialTermExpression' supplied as lower bound for variable 'x' - legal types must be constants or non-potentially variable expressions.
+2025-03-07 19:11:32,421 - pyomo.core - ERROR - Constructing component 'x' from data=None failed:
+    ValueError: Potentially variable input of type 'MonomialTermExpression' supplied as lower bound for variable 'x' - legal types must be constants or non-potentially variable expressions.
+2025-03-07 20:40:09,291 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_lower_bound with index ('66', 'b', 0):
+AttributeError: 'ConcreteModel' object has no attribute 'b1'
+2025-03-07 20:40:09,293 - pyomo.core - ERROR - Constructing component 'q_zero_lower_bound' from data=None failed:
+    AttributeError: 'ConcreteModel' object has no attribute 'b1'
+2025-03-07 20:41:17,331 - pyomo.core - ERROR - Rule failed when generating expression for Constraint q_zero_lower_bound with index ('66', 'b', 0):
+ValueError: Constraint 'q_zero_lower_bound['66',b,0]' encountered a strict inequality expression ('>' or '<').  All constraints must be formulated using using '<=', '>=', or '=='.
+2025-03-07 20:41:17,333 - pyomo.core - ERROR - Constructing component 'q_zero_lower_bound' from data=None failed:
+    ValueError: Constraint 'q_zero_lower_bound['66',b,0]' encountered a strict inequality expression ('>' or '<').  All constraints must be formulated using using '<=', '>=', or '=='.
+2025-03-07 20:42:40,930 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 20:42:50,558 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-07 20:42:50,560 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-07 20:43:00,228 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-07 20:43:00,231 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-07 20:46:56,504 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 20:47:06,208 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-07 20:47:06,210 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-07 20:47:15,889 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-07 20:47:15,893 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-07 20:48:36,838 - pyomo - INFO - using init_strategy as max_binary
+2025-03-07 20:49:07,689 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:38:00,606 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:38:13,824 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:38:13,824 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:38:24,213 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-08 11:38:24,213 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-08 11:38:24,216 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 11:38:24,216 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 11:38:34,705 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 11:38:34,705 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 11:38:34,708 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 11:38:34,708 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 11:45:12,549 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:45:22,189 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-08 11:45:22,192 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 11:45:31,991 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 11:45:31,994 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 11:47:55,398 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:48:05,137 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-08 11:48:05,140 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 11:48:14,559 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 11:48:14,561 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 11:49:06,916 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 11:49:16,527 - pyomo - WARNING - mindtpy runtime error: can't multiply sequence by non-int of type 'float', retry: 
+2025-03-08 11:49:16,529 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 11:49:25,898 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 11:49:25,901 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 12:22:13,507 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 12:23:00,182 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 12:55:15,418 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 12:55:54,511 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 13:07:26,216 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 13:27:34,331 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 13:53:36,334 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 13:55:44,081 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 13:56:45,876 - pyomo - WARNING - mindtpy runtime error: MindtPy unable to handle MILP main termination condition of other. Solver message: <undefined>, retry: 
+2025-03-08 13:56:45,879 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 14:11:25,185 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 14:13:34,327 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:29:45,243 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 17:29:53,671 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 17:29:53,674 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 17:30:45,245 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:31:28,505 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:38:06,225 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:40:15,234 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:44:50,646 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 17:46:54,651 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 17:48:22,061 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 17:50:30,288 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:52:38,396 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:56:40,692 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 17:59:46,520 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:04:59,489 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:22:51,650 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:28:03,045 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:33:07,489 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 18:33:15,945 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 18:33:15,947 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 18:34:00,431 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:39:12,681 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:47:30,869 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:52:43,288 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 18:55:01,945 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 19:00:19,917 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 19:04:21,380 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 19:13:06,614 - pyomo.core - WARNING - Loading a SolverResults object with a warning status into model.name="unknown";
+  - termination condition: maxIterations
+  - message from solver: Ipopt 3.14.17\x3a Maximum CPU Time Exceeded.
+2025-03-08 19:17:32,550 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 19:20:27,014 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 19:40:56,231 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 19:44:52,806 - pyomo - INFO - using init_strategy as rNLP
+2025-03-08 19:47:38,147 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 19:49:03,178 - pyomo - WARNING - mindtpy runtime error: MindtPy unable to handle MILP main termination condition of other. Solver message: <undefined>, retry: 
+2025-03-08 19:49:03,182 - pyomo - INFO - using init_strategy as initial_binary
+2025-03-08 19:49:18,935 - pyomo - WARNING - mindtpy runtime error: The initial integer combination is not provided or not complete. Please provide the complete integer combination or use other initialization strategy., retry: 
+2025-03-08 19:49:18,939 - pyomo.common.numeric_types - ERROR - evaluating object as numeric value: gen_p['66',b,0]
+    (object: <class 'pyomo.core.base.var.VarData'>)
+No value for uninitialized NumericValue object gen_p['66',b,0]
+2025-03-08 19:57:38,601 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 19:58:29,743 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:03:02,263 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:05:13,349 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:18:43,558 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:19:22,894 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:28:05,828 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:32:20,916 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:34:37,158 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:37:17,863 - pyomo - INFO - using init_strategy as max_binary
+2025-03-08 20:44:11,755 - pyomo - INFO - using init_strategy as rNLP

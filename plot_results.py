@@ -29,12 +29,33 @@ fig.update_layout(
     legend_title='Nodes and Phases',
     hovermode='x unified'
 )
-
 # Save to HTML
 fig.write_html('voltage_plot.html')
 
 
-# PV output
+# PV reactive output
+pv_reactive_output_data = {}
+for index in sorted(model.gen_q.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in pv_reactive_output_data:
+        pv_reactive_output_data[(bus, phase)] = []
+    pv_reactive_output_data[(bus, phase)].append(value(model.gen_q[bus, phase, t])*1000)
+
+
+
+fig = go.Figure()
+for node, outputs in pv_reactive_output_data.items():
+    fig.add_trace(go.Scatter(x=list(range(24)), y=outputs, mode='lines', name=f'Node {node[0]} Phase {node[1]}'))
+
+fig.update_layout(
+    title='PV Reactive Output at Each Node for Each Hour',
+    xaxis_title='Hour',
+    yaxis_title='Output (p.u.)',
+    legend_title='Nodes and Phases/kW',
+    hovermode='x unified'
+)   
+fig.write_html('pv_reactive_output_plot.html')
+
 pv_output_data = {}
 for index in sorted(model.gen_p.keys()):
     bus, phase, t = index
@@ -56,7 +77,6 @@ fig.update_layout(
     hovermode='x unified'
 )   
 fig.write_html('pv_output_plot.html')
-
 
 # BESS CHARGE
 bess_charge_data = {}
@@ -254,6 +274,9 @@ df.to_excel(writer, sheet_name='voltage_data')
 
 df = pd.DataFrame(pv_output_data)
 df.to_excel(writer, sheet_name='pv_output_data')
+
+df = pd.DataFrame(pv_reactive_output_data)
+df.to_excel(writer, sheet_name='pv_reactive_output_data')
 
 df = pd.DataFrame(bess_charge_data)
 df.to_excel(writer, sheet_name='bess_charge_data')

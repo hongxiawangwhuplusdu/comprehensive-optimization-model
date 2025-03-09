@@ -139,7 +139,7 @@ INITIAL_STRATEGIES = ["rNLP", "max_binary", "initial_binary"]
 def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
     solver = pyo.SolverFactory("mindtpy")  # mixed integer non-linear
     solver._version_timeout = 5  # however many seconds you choose
-    retry = 1
+    retry = 0
     while retry < max_retry:
         init_strategy = INITIAL_STRATEGIES[retry]
         logger.info(f"using init_strategy as {init_strategy}")
@@ -149,7 +149,7 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
                                     mip_solver="glpk", 
                                     nlp_solver="ipopt", 
                                     constraint_tolerance=1e-5, 
-                                    time_limit=1200,
+                                    time_limit=600,
                                     tee=True)
             break
         except Exception as e:
@@ -759,17 +759,17 @@ def get_peak_shaving_decision_variable_values(df, specific_time, model):
 if __name__ == "__main__":
     strategy = 'opf'
     # strategy = 'peak_shaving'
-    if_opt_Q = False
+    if_opt_Q = True
     
     total_opt_hours = 24
     
     if_opt_reg_tap = False
     if_opt_reg_tap_every_x_hours = 4
 
-    if_opt_switch_state = True
+    if_opt_switch_state = False
     if_opt_switch_state_every_x_hours = 6
 
-    if_opt_cap_state =  True
+    if_opt_cap_state =  False
     if_opt_cap_state_every_x_hours = 6
 
     obj_weights = {
@@ -812,10 +812,10 @@ if __name__ == "__main__":
     #     model.regulator_tap[i, j, p, t].fix(s)
 
     # OPTIMIZE SWITCH STATE, FIX THE SWITCH STATE CONNECTED TO LOAD/FEEDER
-    for switch in all_switches:
-        if switch in skiped_switches:
-            i, j, s = switch
-            model.switch_state[i, j, :, :].fix(s)
+    # for switch in all_switches:
+    #     if switch in skiped_switches:
+    #         i, j, s = switch
+    #         model.switch_state[i, j, :, :].fix(s)
     
    
     results = solve_opf_model_mindtpy(model)
@@ -825,7 +825,7 @@ if __name__ == "__main__":
     #     model = move_to_next_hour(model, if_opt_Q)
     # results = solve_opf_model_mindtpy(model)
     # pv_setpoints, bess_setpoints, bess_socs = get_opf_decision_variable_values(model, 0)
-    # PV_251A[i] = pv_setpoints[DATA_ID]['PV_251A'][ACTIVE_POWER_LABEL]
+    #PV_251A[i] = pv_setpoints[DATA_ID]['PV_251A'][ACTIVE_POWER_LABEL]
 
 
 

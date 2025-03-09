@@ -511,8 +511,8 @@ def lindistflow_3_phase_model(
             model.time,
             within=pyo.Any,
             initialize=lambda model, i, p, t: (
-                gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'q{p}_min', 0),
-                gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'q{p}_max', gen_pq_bounds_ratio * gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f'p{p}_max', 0)),
+                gen_buses.get((i, p), {}).get("s" + p + "_max", 0) * 0.44 * -1,
+                gen_buses.get((i, p), {}).get("s" + p + "_max", 0) * 0.44,
             ),
             mutable=mutable,
             doc="""
@@ -524,8 +524,8 @@ def lindistflow_3_phase_model(
             model.time,
             within=pyo.Any,
             initialize=lambda model, i, p, t: (
-                gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f's{p}_min', 0),
-                gen_profiles.get(i, {}).get(p, {}).get(t, {}).get(f's{p}_max', 0),
+                gen_buses.get((i, p), {}).get("s" + p + "_min", 0),
+                gen_buses.get((i, p), {}).get("s" + p + "_max", 0),
             ),
             mutable=mutable,
             doc="""
@@ -573,6 +573,7 @@ def lindistflow_3_phase_model(
             The apparent power generation bounds (min, max) for optimization at bus i, phase p, time t in per unit.
             """
         )
+
 
     model.bess_soc_init = pyo.Param(
         model.bess,
@@ -1008,6 +1009,7 @@ def lindistflow_3_phase_model(
                                              doc="""
                                              The real power generation bounds for optimization at generator i, phase p, time t in per unit.
                                              """)
+    
 
     if if_opt_Q:
         def gen_q_bounds_rule(model, i, p, t):
@@ -1016,6 +1018,91 @@ def lindistflow_3_phase_model(
                                                  doc="""
                                                  The reactive power generation bounds for optimization at generator i, phase p, time t in per unit.
                                                  """)
+        
+        model.gen_p_range1 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 0,
+                                     doc="""
+                                     The real power is less than 0.05 of the rated power. 
+                                     """)
+        model.gen_p_range2 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 0,
+                                     doc="""
+                                     The real power is between 0.05 and 0.2 of the rated power.
+                                     """)
+        model.gen_p_range3 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 1,
+                                     doc="""
+                                     The real power is greater than 0.2 of the rated power.
+                                     """)
+        
+        def range_logic_rule(model, i, p, t):
+                return model.gen_p_range1[i, p, t] + model.gen_p_range2[i, p, t] + model.gen_p_range3[i, p, t] == 1
+        model.range_logic = pyo.Constraint(model.gen, model.time, rule=range_logic_rule,
+                                           doc="""
+                                           The real power is in one of the three ranges .
+                                           """)
+        M1 = 1
+        # P less than 0.05
+        def q_zero_lower_bound_rule(model, i, p, t):
+            return model.gen_q[i, p, t] <= M1 * (1 - model.gen_p_range1[i, p, t]) 
+        model.q_zero_lower_bound = pyo.Constraint(model.gen, model.time, rule=q_zero_lower_bound_rule,
+                                      doc="""
+                                      The reactive power is 0 when the real power is less than 0.05 of the rated power.
+                                      """)
+        
+        def q_zero_upper_bound_rule(model, i, p, t):
+            return model.gen_q[i, p, t] >= -M1 * (1 - model.gen_p_range1[i, p, t]) 
+        model.q_zero_upper_bound = pyo.Constraint(model.gen, model.time, rule=q_zero_upper_bound_rule,
+                                      doc="""
+                                      The reactive power is 0 when the real power is less than 0.05 of the rated power.
+                                      """)  
+              
+        def p_less_than_0_05_rule(model, i, p, t):
+            return model.gen_p[i, p, t] <= 0.05 * pyo.value(model.gen_s_bounds[i, p, t])[1] * model.gen_p_range1[i, p, t] + (1-model.gen_p_range1[i, p, t]) * M1
+        model.p_less_than_0_05 = pyo.Constraint(model.gen, model.time, rule=p_less_than_0_05_rule,
+                                                 doc="""
+                                                 The active power is less than 0.05 of the rated power when model.gen_p_range1 is 1.
+                                                 """) 
+        
+        # P between 0.05 and 0.2
+        def p_between_0_05_and_0_2_lower_bound_rule(model, i, p, t):
+            return model.gen_p[i, p, t] >= 0.05 * pyo.value(model.gen_s_bounds[i, p, t])[1] * model.gen_p_range2[i, p, t] - (1-model.gen_p_range2[i, p, t]) * M1
+        model.p_between_0_05_and_0_2_lower_bound = pyo.Constraint(model.gen, model.time, rule=p_between_0_05_and_0_2_lower_bound_rule,
+                                                       doc="""
+                                                       The active power is between 0.05 and 0.2 of the rated power when model.gen_p_range2 is 1.
+                                                       """)
+        
+        def p_between_0_05_and_0_2_upper_bound_rule(model, i, p, t):
+            return model.gen_p[i, p, t] <= 0.2 * pyo.value(model.gen_s_bounds[i, p, t])[1] * model.gen_p_range2[i, p, t] + (1-model.gen_p_range2[i, p, t]) * M1
+        model.p_between_0_05_and_0_2_upper_bound = pyo.Constraint(model.gen, model.time, rule=p_between_0_05_and_0_2_upper_bound_rule,
+                                                       doc="""
+                                                       The active power is between 0.05 and 0.2 of the rated power when model.gen_p_range2 is 1.
+                                                       """)
+        
+        def q_linear_lower_bound_rule(model, i, p, t):
+            return model.gen_q[i, p, t] >= (-0.44 * model.gen_p[i, p, t] / 0.2) * model.gen_p_range2[i, p, t] - M1 * (1 - model.gen_p_range2[i, p, t])
+        model.q_linear_lower_bound = pyo.Constraint(model.gen, model.time, rule=q_linear_lower_bound_rule,
+                                           doc="""
+                                           The reactive power is linear lower bound when model.gen_p_range2 is 1.
+                                           """)
+        def q_linear_upper_bound_rule(model, i, p, t):
+            return model.gen_q[i, p, t] <= (0.44 * model.gen_p[i, p, t] / 0.2 ) * model.gen_p_range2[i, p, t] + M1 * (1 - model.gen_p_range2[i, p, t])
+        model.q_linear_upper_bound = pyo.Constraint(model.gen, model.time, rule=q_linear_upper_bound_rule,
+                                           doc="""
+                                           The reactive power is linear upper bound when model.gen_p_range3 is 1.
+                                           """) 
+        
+        # P greater than 0.2
+        def p_greater_than_0_2_rule(model, i, p, t):
+            return model.gen_p[i, p, t] >= 0.2 * pyo.value(model.gen_s_bounds[i, p, t])[1] * model.gen_p_range3[i, p, t] - (1-model.gen_p_range3[i, p, t]) * M1
+        model.p_greater_than_0_2 = pyo.Constraint(model.gen, model.time, rule=p_greater_than_0_2_rule,
+                                                     doc="""
+                                                     The active power is greater than 0.2 of the rated power when model.gen_p_range3 is 1.
+                                                     """)
+        
+        
+        
+        
+        
+
+
 
     def bess_p_charge_bounds_rule(model, i, p, t):
         return (pyo.value(model.bess_p_charge_bounds[i, p])[0], model.bess_charge_p[i, p, t], pyo.value(model.bess_p_charge_bounds[i, p])[1])
