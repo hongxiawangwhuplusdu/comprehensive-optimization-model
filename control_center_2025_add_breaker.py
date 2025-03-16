@@ -139,7 +139,7 @@ INITIAL_STRATEGIES = ["rNLP", "max_binary", "initial_binary"]
 def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
     solver = pyo.SolverFactory("mindtpy")  # mixed integer non-linear
     solver._version_timeout = 5  # however many seconds you choose
-    retry = 0
+    retry = 1
     while retry < max_retry:
         init_strategy = INITIAL_STRATEGIES[retry]
         logger.info(f"using init_strategy as {init_strategy}")
@@ -149,7 +149,7 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
                                     mip_solver="glpk", 
                                     nlp_solver="ipopt", 
                                     constraint_tolerance=1e-5, 
-                                    time_limit=600,
+                                    time_limit=1200,
                                     tee=True)
             break
         except Exception as e:
@@ -172,7 +172,7 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
 def solve_opf_model_glpk(model, max_retry=3):
     solver = pyo.SolverFactory("glpk")
     solver._version_timeout = 5
-    retry = 0
+    retry = 1
     while retry < max_retry:
         try:
             results = solver.solve(model, tee=True)
@@ -763,10 +763,10 @@ if __name__ == "__main__":
     
     total_opt_hours = 24
     
-    if_opt_reg_tap = False
+    if_opt_reg_tap = True
     if_opt_reg_tap_every_x_hours = 4
 
-    if_opt_switch_state = False
+    if_opt_switch_state =   False
     if_opt_switch_state_every_x_hours = 6
 
     if_opt_cap_state =  False
@@ -797,19 +797,19 @@ if __name__ == "__main__":
     candidate_switches = [switch for switch in all_switches if switch not in skiped_switches + can_not_be_opt_switches + can_be_opt_switches]
     
     #fix the regulators tap position
-    # all_regulators = [('150', '149', 'a', 0, 2.0), ('150', '149', 'a', 1, 2.0), 
-    #                   ('150', '149', 'b', 0, 1.0), ('150', '149', 'b', 1, 1.0), 
-    #                   ('150', '149', 'c', 0, 1.0), ('150', '149', 'c', 1, 1.0), 
-    #                   ('160', '67', 'a', 0, 2.0), ('160', '67', 'a', 1, 1.0), 
-    #                   ('160', '67', 'b', 0, 1.0), ('160', '67', 'b', 1, 0.0), 
-    #                   ('160', '67', 'c', 0, 2.0), ('160', '67', 'c', 1, 2.0),
-    #                   ('25', '26', 'a', 0, 1.0), ('25', '26', 'a', 1, 0.0),
-    #                   ('25', '26', 'c', 0, 1.0), ('25', '26', 'c', 1, 0.0),
-    #                   ('9', '14', 'a', 0, 0.0), ('9', '14', 'a', 1, 0.0)]
+    # all_regulators = [('150', '149', 'a', 0, 7.0), 
+    #                   ('150', '149', 'b', 0, 7.0),  
+    #                   ('150', '149', 'c', 0, 7.0),  
+    #                   ('160', '67', 'a', 0, 0.0), 
+    #                   ('160', '67', 'b', 0, 0.0),  
+    #                   ('160', '67', 'c', 0, 0.0), 
+    #                   ('25', '26', 'a', 0, 0.0),
+    #                   ('25', '26', 'c', 0, -1.0),
+    #                   ('9', '14', 'a', 0, -1.0)]
     
     # for regulator in all_regulators:
     #     i, j, p, t, s = regulator
-    #     model.regulator_tap[i, j, p, t].fix(s)
+    #     model.regulator_tap[i, j, p, :].fix(s)
 
     # OPTIMIZE SWITCH STATE, FIX THE SWITCH STATE CONNECTED TO LOAD/FEEDER
     # for switch in all_switches:
