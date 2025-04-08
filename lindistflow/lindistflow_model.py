@@ -1,6 +1,7 @@
 import numpy as np
 import pyomo.environ as pyo
 from pyomo.core import *
+from pyomo.gdp import *
 import networkx as nx
 import math
 import logging
@@ -23,6 +24,7 @@ def lindistflow_3_phase_model(
     time_dict_base2reg=None,
     time_dict_base2switch=None,
     time_dict_base2cap=None,
+    time_dict_base2QV=None,
     grid_unit_price_profiles=None,
     load_profiles=None,
     gen_profiles=None,
@@ -35,6 +37,7 @@ def lindistflow_3_phase_model(
     if_opt_reg_tap=False,
     if_opt_switch_state=False,
     if_opt_cap_state=False,
+    if_opt_QV_curve=False,
     plot_network=False,
     obj_weights={},
     mutable=True,
@@ -234,6 +237,9 @@ def lindistflow_3_phase_model(
     if time_dict_base2cap is None:
         time_dict_base2cap = {0: 0}
 
+    if time_dict_base2QV is None:
+        time_dict_base2QV = {0: 0}
+
     if grid_unit_price_profiles is None:
         grid_unit_price_profiles = 20   # if no grid unit price profiles, assume constant price of 20 $/MWh
 
@@ -245,6 +251,8 @@ def lindistflow_3_phase_model(
 
     if extra_gen_profiles is None:
         extra_gen_profiles = {}
+
+
 
     bess_soc_time = time + [max(time) + 1]
 
@@ -309,6 +317,7 @@ def lindistflow_3_phase_model(
     model.time_reg = pyo.Set(initialize=list(time_dict_base2reg.values()), doc="Time for period optimization for regulators.")
     model.time_switch = pyo.Set(initialize=list(time_dict_base2switch.values()), doc="Time for period optimization for switches.")
     model.time_cap = pyo.Set(initialize=list(time_dict_base2cap.values()), doc="Time for period optimization for capacitors.")
+    model.opt_QV_time = pyo.Set(initialize=list(time_dict_base2QV.values()), doc="Time for period optimization for QV curve.")
     model.bess_soc_time = pyo.Set(initialize=bess_soc_time, doc="Time for battery energy storage system (BESS) soc, will be one more time interval than `time`.")
     model.line = pyo.Set(initialize=list(lines.keys()), dimen=3, doc="Line.")
     model.switch = pyo.Set(initialize=list(switches.keys()), dimen=3, doc="Switch.")
@@ -1014,34 +1023,369 @@ def lindistflow_3_phase_model(
                                              The real power generation bounds for optimization at generator i, phase p, time t in per unit.
                                              """)
     
+    approx_side_k_PV = 8  # number of linear segments over half circle
+    model.approx_side_PV = pyo.RangeSet(1, approx_side_k_PV)
+    def gen_linear_limit_rule(model, i, p, t, l):
+        gamma = math.pi / approx_side_k_PV
+        angle = l * gamma
+        cos_val = math.cos(angle)
+        sin_val = math.sin(angle)
+        s_max = pyo.value(model.gen_s_bounds[i, p, t])[1]
+        return (-s_max,
+                cos_val * model.gen_p[i, p, t] + sin_val * model.gen_q[i, p, t],
+                s_max)
+    
+    model.cons_gen_linear_limit = pyo.Constraint(model.gen, model.time, model.approx_side_PV, rule= gen_linear_limit_rule,
+                                                  doc="""
+                                                  The real power generation bounds for optimization at generator i, phase p, time t in per unit.
+                                                  """)
+
+    
+    
     # def gen_q_bounds_rule(model, i, p, t):
     #     return (pyo.value(model.gen_q_bounds[i, p, t])[0], model.gen_q[i, p, t], pyo.value(model.gen_q_bounds[i, p, t])[1])
-        
     # model.cons_gen_q_bounds = pyo.Constraint(model.gen, model.time, rule=gen_q_bounds_rule,
     #                                              doc="""
     #                                              The reactive power generation bounds for optimization at generator i, phase p, time t in per unit.
     #                                              """)
     
-    if if_opt_Q:
-        pw_pts = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.05, 0.051, 0.2, 0.898, 1]]  for (i, p) in model.gen for t in model.time}
-        gen_p_q_range_lower_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, -0.11, -0.44, -0.44, 0]] for (i, p) in model.gen for t in model.time}
-        gen_p_q_range_upper_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, 0.11, 0.44, 0.44, 0]] for (i, p) in model.gen for t in model.time} 
+
+    
+    # if if_opt_Q:
+        # pw_pts = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.05, 0.051, 0.2, 0.898, 1]]  for (i, p) in model.gen for t in model.time}
+        # gen_p_q_range_lower_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, -0.11, -0.44, -0.44, 0]] for (i, p) in model.gen for t in model.time}
+        # gen_p_q_range_upper_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, 0.11, 0.44, 0.44, 0]] for (i, p) in model.gen for t in model.time} 
        
         
  
-        model.con_p_q_lower_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
-                                  pw_constr_type='UB',# y<=f(x)
-                                  pw_pts=pw_pts,
-                                  f_rule=gen_p_q_range_upper_bound,
-                                  unbounded_domain_var=True,
-                                  pw_repn='INC')#           
+        # model.con_p_q_lower_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
+        #                           pw_constr_type='UB',# y<=f(x)
+        #                           pw_pts=pw_pts,
+        #                           f_rule=gen_p_q_range_upper_bound,
+        #                           unbounded_domain_var=True,
+        #                           pw_repn='INC')#           
 
-        model.con_p_q_upper_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
-                                  pw_constr_type='LB',# y>=f(x)
-                                  pw_pts=pw_pts,
-                                  unbounded_domain_var=True,
-                                  f_rule=gen_p_q_range_lower_bound,
-                                  pw_repn='INC') #MC 
+        # model.con_p_q_upper_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
+        #                           pw_constr_type='LB',# y>=f(x)
+        #                           pw_pts=pw_pts,
+        #                           unbounded_domain_var=True,
+        #                           f_rule=gen_p_q_range_lower_bound,
+        #                           pw_repn='INC') #MC 
+        
+
+    if if_opt_QV_curve:
+        
+        model.gen_qv_V1 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(0.82, 0.98), initialize=0.95, 
+                            doc="""
+                            The V1 point in QV curve.
+                            """)#bounds=(0.82, 0.98)
+        
+        model.gen_qv_V2 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(0.97, 1), initialize=0.985, 
+                            doc="""
+                            The V2 point in QV curve.
+                            """)#bounds=(0.97, 1)
+        
+        model.gen_qv_V3 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(1, 1.03), initialize=1.0, 
+                            doc="""
+                            The V3 point in QV curve.
+                            """)#bounds=(1, 1.03)
+        
+        model.gen_qv_V4 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(1.02, 1.18), initialize=1.025, 
+                            doc="""
+                            The V4 point in QV curve.
+                            """)#bounds=(1.02, 1.18)
+        
+    # category B, binary and big M method
+        def  gen_qv_v1_v2_rule(model, i, p, t):
+            if (i, p) in model.gen:
+                return model.gen_qv_V1[i, p, time_dict_base2QV[t]] <= model.gen_qv_V2[i, p, time_dict_base2QV[t]] - 0.02
+            else:
+                return pyo.Constraint.Skip
+        model.gen_qv_v1_v2 = pyo.Constraint(model.gen, model.opt_QV_time, rule=gen_qv_v1_v2_rule,
+                                           doc="""
+                                           The V1 point is less than the V2 point.
+                                           """)
+        
+        def  gen_qv_v3_v4_rule(model, i, p, t):
+            if (i, p) in model.gen:
+                return model.gen_qv_V4[i, p, time_dict_base2QV[t]] >= model.gen_qv_V3[i, p, time_dict_base2QV[t]] + 0.02
+            else:
+                return pyo.Constraint.Skip
+        model.gen_qv_v3_v4 = pyo.Constraint(model.gen, model.opt_QV_time, rule=gen_qv_v3_v4_rule,
+                                           doc="""
+                                           The V3 point is less than the V4 point.
+                                           """)
+        
+        def  gen_qv_v2_v3_rule(model, i, p, t):
+            if (i, p) in model.gen:
+                return model.gen_qv_V2[i, p, time_dict_base2QV[t]] >= model.gen_qv_V3[i, p, time_dict_base2QV[t]] - 0.02
+            else:
+                return pyo.Constraint.Skip
+        model.gen_qv_v2_v3 = pyo.Constraint(model.gen, model.opt_QV_time, rule=gen_qv_v2_v3_rule,
+                                           doc="""
+                                           The V2 point is less than the V3 point.
+                                           """)
+
+        def same_droop_rule(model, i, p, t):
+            return (model.gen_qv_V2[i, p, time_dict_base2QV[t]] - model.gen_qv_V1[i, p, time_dict_base2QV[t]]) == model.gen_qv_V4[i, p, time_dict_base2QV[t]] - model.gen_qv_V3[i, p, time_dict_base2QV[t]]
+        model.same_droop = pyo.Constraint(model.gen, model.opt_QV_time, rule=same_droop_rule,
+                                           doc="""
+                                           The V1 point is equal to the V2 point.
+                                           """)
+        
+        # model.gen_qv_range1 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 1,
+        #                              doc="""
+        #                              voltage is less than V1. 
+        #                              """)
+        # model.gen_qv_range2 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 0,
+        #                              doc="""
+        #                              voltage is between V1 and V2.
+        #                              """)
+        # model.gen_qv_range3 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 0,
+        #                              doc="""
+        #                              voltage is between V2 and V3.
+        #                              """)
+        # model.gen_qv_range4 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 0,
+        #                              doc="""
+        #                              voltage is between V3 and V4.
+        #                              """)
+        # model.gen_qv_range5 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 0,
+        #                              doc="""
+        #                              voltage is greater than V4.
+        #                              """)
+        
+
+
+        
+        
+        # def range_logic_rule(model, i, p, t):
+        #         return model.gen_qv_range1[i, p, t] + model.gen_qv_range2[i, p, t] + model.gen_qv_range3[i, p, t] + model.gen_qv_range4[i, p, t] + model.gen_qv_range5[i, p, t] == 1
+        # model.range_logic = pyo.Constraint(model.gen, model.time, rule=range_logic_rule,
+        #                                    doc="""
+        #                                    The voltage is in one of the five ranges.
+        #                                    """)
+        
+  
+        
+        # # V less than V1
+        # M1 = 2
+        # def v_less_than_v1_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return model.gen_qv_V1[i, p, time_dict_base2QV[t]] - ((model.v_squared[i, p, t] + 1) / 2) <= model.gen_qv_range1[i, p, t] * M1
+        #     else:
+        #         return pyo.Constraint.Skip
+            
+        # model.v_less_than_v1 = pyo.Constraint(model.gen, model.time, rule=v_less_than_v1_rule,
+        #                                    doc="""
+        #                                    The voltage is less than the V1 point.
+        #                                    """)
+        
+        
+        # # V between V1 and V2
+        # def v_between_v1_and_v2_lower_bound_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V1[i, p, time_dict_base2QV[t]] * model.gen_qv_range2[i, p, t] 
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.v_between_v1_and_v2_lower_bound = pyo.Constraint(model.gen, model.time, rule=v_between_v1_and_v2_lower_bound_rule,
+        #                                    doc="""
+        #                                    The voltage is between the V1 and V2 points.
+        #                                    """)
+        
+        # def v_between_v1_and_v2_upper_bound_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V2[i, p, time_dict_base2QV[t]] * model.gen_qv_range2[i, p, t] + (1 - model.gen_qv_range2[i, p, t]) * M1
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.v_between_v1_and_v2_upper_bound = pyo.Constraint(model.gen, model.time, rule=v_between_v1_and_v2_upper_bound_rule,
+        #                                    doc="""
+        #                                    The voltage is between the V1 and V2 points.
+        #                                    """)
+        
+        # # # V between V2 and V3
+        # def v_between_v2_and_v3_lower_bound_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V2[i, p, time_dict_base2QV[t]] * model.gen_qv_range3[i, p, t] 
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.v_between_v2_and_v3_lower_bound = pyo.Constraint(model.gen, model.time, rule=v_between_v2_and_v3_lower_bound_rule,
+        #                                    doc="""
+        #                                    The voltage is between the V2 and V3 points.
+        #                                    """)
+        
+        # def v_between_v2_and_v3_upper_bound_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V3[i, p, time_dict_base2QV[t]] * model.gen_qv_range3[i, p, t] + (1 - model.gen_qv_range3[i, p, t]) * M1
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.v_between_v2_and_v3_upper_bound = pyo.Constraint(model.gen, model.time, rule=v_between_v2_and_v3_upper_bound_rule,
+        #                                    doc="""
+        #                                    The voltage is between the V2 and V3 points.
+        #                                    """)
+        
+        # # # V between V3 and V4
+        # def v_between_v3_and_v4_lower_bound_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V3[i, p, time_dict_base2QV[t]] * model.gen_qv_range4[i, p, t] 
+        #     else:
+        #         return pyo.Constraint.Skip  
+        # model.v_between_v3_and_v4_lower_bound = pyo.Constraint(model.gen, model.time, rule=v_between_v3_and_v4_lower_bound_rule,
+        #                                    doc="""
+        #                                    The voltage is between the V3 and V4 points.
+        #                                    """) 
+        
+        # def v_between_v3_and_v4_upper_bound_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V4[i, p, time_dict_base2QV[t]] * model.gen_qv_range4[i, p, t] + (1 - model.gen_qv_range4[i, p, t]) * M1
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.v_between_v3_and_v4_upper_bound = pyo.Constraint(model.gen, model.time, rule=v_between_v3_and_v4_upper_bound_rule,
+        #                                    doc="""
+        #                                    The voltage is between the V3 and V4 points.
+        #                                    """)
+        
+        # # V greater than V4
+        # def v_greater_than_v4_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         return (model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V4[i, p, time_dict_base2QV[t]] * model.gen_qv_range5[i, p, t] 
+        #     else:
+        #         return pyo.Constraint.Skip  
+        # model.v_greater_than_v4 = pyo.Constraint(model.gen, model.time, rule=v_greater_than_v4_rule,
+        #                                    doc="""
+        #                                    The voltage is greater than the V4 point.
+        #                                    """)
+
+        # def q_v_curve_rule(model, i, p, t):
+        #     if (i, p) in model.gen:
+        #         S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+        #         return model.gen_q[i, p, t] ==  0.44 * S * model.gen_qv_range1[i, p, t] 
+        #     + model.gen_qv_range2[i, p, t] * ((model.gen_qv_V2[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / 
+        #                       (model.gen_qv_V2[i, p, time_dict_base2QV[t]] - model.gen_qv_V1[i, p, time_dict_base2QV[t]])) * 0.44 * S 
+        #     + 0 * model.gen_qv_range3[i, p, t]
+        #     + model.gen_qv_range4[i, p, t] * ((model.gen_qv_V3[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / 
+        #                       (model.gen_qv_V4[i, p, time_dict_base2QV[t]] - model.gen_qv_V3[i, p, time_dict_base2QV[t]])) * 0.44 * S 
+        #     + model.gen_qv_range5[i, p, t] * -0.44 * S 
+        # model.q_v_curve = pyo.Constraint(model.gen, model.time, rule=q_v_curve_rule,
+        #                                    doc="""
+        #                                    The reactive power is between 0 and -0.44S.
+        #                                    """) 
+        
+        
+
+
+
+#category A, disjunction method
+
+        # def qv_range1_rule(disj, i, p, t):
+        #     if (i, p) in model.gen:
+        #         disj.v = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
+        #         disj.q = Constraint(expr=model.gen_q[i, p, t] == 0.25 * pyo.value(model.gen_s_bounds[i, p, t])[1])
+        #     else:
+        #         return pyo.Constraint.Skip
+            
+        # def qv_range2_rule(disj, i, p, t):
+        #     if (i, p) in model.gen:
+        #         disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
+        #         disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+        #         S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+        #         slope_expr = (0.5 * S * (model.v_squared[i, p, t] + 1) - 0.25 * S * (model.gen_qv_V1[i, p, time_dict_base2QV[t]] + model.gen_qv_V4[i, p, time_dict_base2QV[t]])) /(model.gen_qv_V1[i, p, time_dict_base2QV[t]] - model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+        #         disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
+        #     else:
+        #         return pyo.Constraint.Skip
+            
+        # def qv_range3_rule(disj, i, p, t):
+        #     if (i, p) in model.gen:
+        #         disj.v = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+        #         disj.q = Constraint(expr=model.gen_q[i, p, t] == -0.25 * pyo.value(model.gen_s_bounds[i, p, t])[1])
+        #     else:
+        #         return pyo.Constraint.Skip
+            
+        # model.gen_qv_range1 = Disjunct(model.gen, model.time, rule=qv_range1_rule)
+        # model.gen_qv_range2 = Disjunct(model.gen, model.time, rule=qv_range2_rule)
+        # model.gen_qv_range3 = Disjunct(model.gen, model.time, rule=qv_range3_rule)
+
+
+        # def qv_disjunction_rule(model, i, p, t):
+        #     return [model.gen_qv_range1[i, p, t],
+        #             model.gen_qv_range2[i, p, t],
+        #             model.gen_qv_range3[i, p, t]]
+
+        # model.gen_qv_disjunction = Disjunction(model.gen, model.time, rule=qv_disjunction_rule)
+            
+        
+
+
+
+# category B, disjunction method
+        def qv_range1_rule(disj, i, p, t):
+            if (i, p) in model.gen:
+                disj.v = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
+                disj.q = Constraint(expr=model.gen_q[i, p, t] == 0.44 * pyo.value(model.gen_s_bounds[i, p, t])[1])
+            else:
+                return pyo.Constraint.Skip
+            
+        
+        def qv_range2_rule(disj, i, p, t):
+            if (i, p) in model.gen:
+                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
+                disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V2[i, p, time_dict_base2QV[t]])
+                S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+                slope_expr = ((model.gen_qv_V2[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / 
+                              (model.gen_qv_V2[i, p, time_dict_base2QV[t]] - model.gen_qv_V1[i, p, time_dict_base2QV[t]])) * 0.44 * S
+                disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
+            else:
+                return pyo.Constraint.Skip
+         
+        
+        def qv_range3_rule(disj, i, p, t):
+            if (i, p) in model.gen:
+                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V2[i, p, time_dict_base2QV[t]])
+                disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V3[i, p, time_dict_base2QV[t]])
+                disj.q_zero = Constraint(expr=model.gen_q[i, p, t] == 0)
+            else:
+                return pyo.Constraint.Skip
+          
+        
+        def qv_range4_rule(disj, i, p, t):
+            if (i, p) in model.gen:
+                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V3[i, p, time_dict_base2QV[t]])
+                disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+                S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+                slope_expr = ((model.gen_qv_V3[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / (model.gen_qv_V4[i, p, time_dict_base2QV[t]] - model.gen_qv_V3[i, p, time_dict_base2QV[t]])) * 0.44 * S 
+                disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
+            else:
+                return pyo.Constraint.Skip
+        
+  
+        
+        def qv_range5_rule(disj, i, p, t):
+            if (i, p) in model.gen:
+                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+                S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+                disj.q = Constraint(expr=model.gen_q[i, p, t] == -0.44 * S)       
+            else:
+                return pyo.Constraint.Skip
+        
+        
+        model.gen_qv_range1 = Disjunct(model.gen, model.time, rule=qv_range1_rule)
+        model.gen_qv_range2 = Disjunct(model.gen, model.time, rule=qv_range2_rule)
+        model.gen_qv_range3 = Disjunct(model.gen, model.time, rule=qv_range3_rule)
+        model.gen_qv_range4 = Disjunct(model.gen, model.time, rule=qv_range4_rule)
+        model.gen_qv_range5 = Disjunct(model.gen, model.time, rule=qv_range5_rule)
+
+        def qv_disjunction_rule(model, i, p, t):
+            return [model.gen_qv_range1[i, p, t],
+                    model.gen_qv_range2[i, p, t],
+                    model.gen_qv_range3[i, p, t],
+                    model.gen_qv_range4[i, p, t],
+                    model.gen_qv_range5[i, p, t]]
+
+        model.gen_qv_disjunction = Disjunction(model.gen, model.time, rule=qv_disjunction_rule)
+        
+        
+      
+
+
 
  
 
@@ -1126,7 +1470,68 @@ def lindistflow_3_phase_model(
     #                                                  The active power is greater than 0.2 of the rated power when model.gen_p_range3 is 1.
     #                                                  """)
         
+
+
+    # if if_opt_Q:
         
+    #     model.gen_p_range1 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 1,
+    #                                  doc="""
+    #                                  The real power is less than 0.05 of the rated power. 
+    #                                  """)
+
+    #     M1 = 1.00
+    #     # P less than 0.05
+    #     def q_zero_lower_bound_rule(model, i, p, t):
+    #         return model.gen_q[i, p, t] <= M1 * (1 - model.gen_p_range1[i, p, t]) 
+    #     model.q_zero_lower_bound = pyo.Constraint(model.gen, model.time, rule=q_zero_lower_bound_rule,
+    #                                   doc="""
+    #                                   The reactive power is 0 when the real power is less than 0.05 of the rated power.
+    #                                   """)
+        
+    #     def q_zero_upper_bound_rule(model, i, p, t):
+    #         return model.gen_q[i, p, t] >= -M1 * (1 - model.gen_p_range1[i, p, t]) 
+    #     model.q_zero_upper_bound = pyo.Constraint(model.gen, model.time, rule=q_zero_upper_bound_rule,
+    #                                   doc="""
+    #                                   The reactive power is 0 when the real power is less than 0.05 of the rated power.
+    #                                   """)  
+              
+    #     def p_less_than_0_05_rule(model, i, p, t):
+    #         return model.gen_p[i, p, t] <= 0.05 * pyo.value(model.gen_s_bounds[i, p, t])[1] * model.gen_p_range1[i, p, t] + (1-model.gen_p_range1[i, p, t]) * pyo.value(model.gen_s_bounds[i, p, t])[1] * M1
+    #     model.p_less_than_0_05 = pyo.Constraint(model.gen, model.time, rule=p_less_than_0_05_rule,
+    #                                              doc="""
+    #                                              The active power is less than 0.05 of the rated power when model.gen_p_range1 is 1.
+    #                                              """) 
+        
+    #     def p_between_0_05_and_0_2_lower_bound_rule(model, i, p, t):
+    #         return model.gen_q[i, p, t] >= -0.22 * model.gen_p[i, p, t] 
+    #     model.p_between_0_05_and_0_2_lower_bound = pyo.Constraint(model.gen, model.time, rule=p_between_0_05_and_0_2_lower_bound_rule,
+    #                                                              doc="""
+    #                                                              The active power is between 0.05 and 0.2 of the rated power when model.gen_p_range2 is 1.
+    #                                                              """)
+        
+    #     def p_between_0_05_and_0_2_upper_bound_rule(model, i, p, t):
+    #         return model.gen_q[i, p, t] <= 0.22 * model.gen_p[i, p, t] 
+    #     model.p_between_0_05_and_0_2_upper_bound = pyo.Constraint(model.gen, model.time, rule=p_between_0_05_and_0_2_upper_bound_rule,
+    #                                                              doc="""
+    #                                                              The active power is between 0.05 and 0.2 of the rated power when model.gen_p_range2 is 1.
+    #                                                              """)
+        
+    #     def p_between_0_2_and_0_898_lower_bound_rule(model, i, p, t):
+    #         return model.gen_q[i, p, t] >= 4.3137 * model.gen_p[i, p, t] - 4.3137 * pyo.value(model.gen_s_bounds[i, p, t])[1]
+    #     model.p_between_0_2_and_0_898_lower_bound = pyo.Constraint(model.gen, model.time, rule=p_between_0_2_and_0_898_lower_bound_rule,
+    #                                                              doc="""
+    #                                                              The active power is between 0.05 and 0.2 of the rated power when model.gen_p_range2 is 1.
+    #                                                              """)
+        
+    #     def p_between_0_2_and_0_898_upper_bound_rule(model, i, p, t):
+    #         return model.gen_q[i, p, t] <= -4.3137 * model.gen_p[i, p, t] + 4.3137 * pyo.value(model.gen_s_bounds[i, p, t])[1]
+    #     model.p_between_0_2_and_0_898_upper_bound = pyo.Constraint(model.gen, model.time, rule=p_between_0_2_and_0_898_upper_bound_rule,
+    #                                                              doc="""
+    #                                                              The active power is between 0.05 and 0.2 of the rated power when model.gen_p_range2 is 1.
+    #                                                              """)
+
+        
+  
         
         
         
@@ -1156,7 +1561,6 @@ def lindistflow_3_phase_model(
                                                          The reactive power charging bounds for optimization at bess i, phase p, time t in per unit.
                                                          """)
 
-    if if_opt_Q:
         def bess_q_discharge_bounds_rule(model, i, p, t):
             return (pyo.value(model.bess_q_discharge_bounds[i, p])[0], model.bess_discharge_q[i, p, t],
                     pyo.value(model.bess_q_discharge_bounds[i, p])[1])
@@ -1251,7 +1655,7 @@ def lindistflow_3_phase_model(
         All the reactive power generations (including the slack bus, and generators), and loads should be balanced at each bus.
         """
     )
-    M = 5
+    M = 3
     epsilon = 0
     def line_with_switch_p_flow_lower_bound_rule(model, i, j, p, t):
         if (i, j, p) in model.switch:
@@ -1416,8 +1820,16 @@ def lindistflow_3_phase_model(
                 model.regulator_tap[i, j, p, t],
                 model.regulator_tap_bounds[i, j, p][1]
             )
+        
+        def regulator_tap_limited_rule(model, i, j, p, t):
+            return (
+                regulators[i, j, p][f"tap_{p}"] - 3,
+                model.regulator_tap[i, j, p, t],
+                regulators[i, j, p][f"tap_{p}"] + 2
+            )
+            
         model.cons_regulator_tap = pyo.Constraint(
-            model.regulator, model.time_reg, rule=regulator_tap_rule,
+            model.regulator, model.time_reg, rule=regulator_tap_limited_rule,
             doc="""
             The tap position constraint at regulator from bus i to bus j, phase p, time t in per unit.
             """
@@ -1432,47 +1844,69 @@ def lindistflow_3_phase_model(
     # )
 
     if if_opt_Q:
-        # def der_limit_rule(model, i, p, t):
+        approx_side_k = 8  # number of linear segments over half circle
+        model.approx_side = pyo.RangeSet(1, approx_side_k)
+        # def bess_charge_linear_limit_rule(model, i, p, t, l):
+        #     gamma = math.pi / approx_side_k
+        #     angle = l * gamma
+        #     cos_val = math.cos(angle)
+        #     sin_val = math.sin(angle)
+        #     s_max = model.bess_s_charge_bounds[i, p][1]
+        #     return (-s_max, 
+        #             cos_val * model.bess_charge_p[i, p, t] + sin_val * model.bess_charge_q[i, p, t], 
+        #             s_max)
+        
+
+        # def bess_charge_limit_rule(model, i, p, t):
         #     return (
         #         0,
-        #         model.gen_p[i, p, t] ** 2 + model.gen_q[i, p, t] ** 2,
-        #         pyo.value(model.gen_s_bounds[i, p, t])[1] ** 2,
+        #         model.bess_charge_p[i, p, t] ** 2 + model.bess_charge_q[i, p, t] ** 2,
+        #         pyo.value(model.bess_s_charge_bounds[i, p])[1] ** 2,
         #     )
+        
 
-        # model.cons_der_limit = pyo.Constraint(
-        #     model.gen, model.time, rule=der_limit_rule,
+        # model.cons_bess_charge_limit = pyo.Constraint(
+        #     model.bess, model.time, model.approx_side, rule=bess_charge_linear_limit_rule,
         #     doc="""
-        #     The output limit constraint at generator i, phase p, time t in per unit.
+        #     The charge output limit constraint at bess i, phase p, time t in per unit.
         #     """
         # )
 
-        def bess_charge_limit_rule(model, i, p, t):
+        # def bess_discharge_linear_limit_rule(model, i, p, t, l):
+        #     gamma = math.pi / approx_side_k
+        #     angle = l * gamma
+        #     cos_val = math.cos(angle)
+        #     sin_val = math.sin(angle)
+        #     s_max = model.bess_s_discharge_bounds[i, p][1]
+        #     return (-s_max, 
+        #             cos_val * model.bess_discharge_p[i, p, t] + sin_val * model.bess_discharge_q[i, p, t], 
+        #             s_max)
+
+        # def bess_discharge_limit_rule(model, i, p, t):
+        #     return (
+        #         0,
+        #         model.bess_discharge_p[i, p, t] ** 2 + model.bess_discharge_q[i, p, t] ** 2,
+        #         pyo.value(model.bess_s_discharge_bounds[i, p])[1] ** 2,
+        #     )
+
+        # model.cons_bess_discharge_limit = pyo.Constraint(
+        #     model.bess, model.time, model.approx_side, rule=bess_discharge_linear_limit_rule,
+        #     doc="""
+        #     The discharge output limit constraint at bess i, phase p, time t in per unit.
+        #     """
+        # )
+        
+        def bess_limit_linear_rule(model, i, p, t, l):
+            gamma = math.pi / approx_side_k
+            angle = l * gamma
+            cos_val = math.cos(angle)
+            sin_val = math.sin(angle)
+            s_max = pyo.value(model.bess_s_bounds[i, p])[1]
             return (
-                0,
-                model.bess_charge_p[i, p, t] ** 2 + model.bess_charge_q[i, p, t] ** 2,
-                pyo.value(model.bess_s_charge_bounds[i, p])[1] ** 2,
+                -1 * s_max,
+                cos_val * model.bess_charge_p[i, p, t] + sin_val * model.bess_charge_q[i, p, t] + cos_val * model.bess_discharge_p[i, p, t] + sin_val * model.bess_discharge_q[i, p, t],
+                s_max
             )
-
-        model.cons_bess_charge_limit = pyo.Constraint(
-            model.bess, model.time, rule=bess_charge_limit_rule,
-            doc="""
-            The charge output limit constraint at bess i, phase p, time t in per unit.
-            """
-        )
-
-        def bess_discharge_limit_rule(model, i, p, t):
-            return (
-                0,
-                model.bess_discharge_p[i, p, t] ** 2 + model.bess_discharge_q[i, p, t] ** 2,
-                pyo.value(model.bess_s_discharge_bounds[i, p])[1] ** 2,
-            )
-
-        model.cons_bess_discharge_limit = pyo.Constraint(
-            model.bess, model.time, rule=bess_discharge_limit_rule,
-            doc="""
-            The discharge output limit constraint at bess i, phase p, time t in per unit.
-            """
-        )
 
         def bess_limit_rule(model, i, p, t):
             return (
@@ -1482,7 +1916,7 @@ def lindistflow_3_phase_model(
             )
 
         model.cons_bess_limit = pyo.Constraint(
-            model.bess, model.time, rule=bess_limit_rule,
+            model.bess, model.time, model.approx_side, rule=bess_limit_linear_rule,
             doc="""
             The bess output limit constraint at bess i, phase p, time t in per unit.
             """
@@ -1713,5 +2147,9 @@ def lindistflow_3_phase_model(
         In this model, the objective function includes the cost of energy reflected by the slack bus, line loss and voltage deviation (deviation from 1 per unit).
         """
     )
+
+    if if_opt_QV_curve:
+        TransformationFactory("gdp.bigm").apply_to(model, bigM=2)
+
 
     return model
