@@ -147,20 +147,34 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
         logger.info(f"using init_strategy as {init_strategy}")
         try:
             results = solver.solve(model, init_strategy=init_strategy,
-                                    strategy='OA',
-                                    mip_solver="cbc",#glpk cbc 
+                                    strategy='OA',#OA ECP
+                                    mip_solver="glpk",# gurobi cbc glpk appsi_highs
                                     nlp_solver="ipopt", 
                                     constraint_tolerance=1e-4, #1e-5
                                     integer_tolerance=1e-3,#1e-5
                                     small_dual_tolerance=1e-5,#1e-8
-                                    time_limit=2400,
+                                    time_limit=3600,
                                     tee=True)
-            break
+            break 
         except Exception as e:
             retry += 1
             logger.warning(f"mindtpy runtime error: {e}, retry: ")
     else:
         results = "runtime error"
+    return results
+
+def solve_opf_model_mindtpy_defined(model, init_strategy, mip_solver):
+    solver = pyo.SolverFactory("mindtpy")  # mixed integer non-linear
+    solver._version_timeout = 5  # however many seconds you choose
+    results = solver.solve(model, init_strategy=init_strategy,
+                                    strategy='OA',
+                                    mip_solver=mip_solver,#"glpk",# gurobi cbc glpk
+                                    nlp_solver="ipopt", 
+                                    constraint_tolerance=1e-4, #1e-5
+                                    integer_tolerance=1e-3,#1e-5
+                                    small_dual_tolerance=1e-5,#1e-8
+                                    time_limit=3600,
+                                    tee=True)
     return results
     # model.load(results)
     # if (results.solver.status == SolverStatus.ok) and (results.solver.termination_condition == TerminationCondition.optimal):
@@ -759,15 +773,162 @@ def get_peak_shaving_decision_variable_values(df, specific_time, model):
 
     return pv_setpoints, bess_setpoints, bess_socs
 
+def run_multi_stage_optimization(total_hours=24, stage_hours=4, obj_weights={'energy_cost': 1, 'voltage_violation': 1}):
+    """
+    Run multi-stage optimization with regulator optimization first, then QV curve optimization
+    for each 6-hour block.
+    
+    Args:
+        total_hours (int): Total simulation hours (default 24)
+        stage_hours (int): Hours per stage (default 6)
+    
+    Returns:
+        dict: Results for each stage including regulator positions, QV curves, and losses
+    """
+    num_stages = total_hours // stage_hours
+    results_by_stage = {}
+    
+    for stage in range(num_stages):
+        print(f"\nStarting optimization for hours {stage*stage_hours}-{(stage+1)*stage_hours-1}")
+        
+        # Calculate time periods for this stage
+        time = [i + (stage * stage_hours) for i in range(stage_hours)]
+        
+        # Initialize time dictionaries for this stage
+        time_dict_base2reg = {t: t // stage_hours for t in time}
+        time_dict_base2switch = {t: t // stage_hours for t in time}  
+        time_dict_base2cap = {t: t // stage_hours for t in time}
+        time_dict_base2QV = {t: t // stage_hours for t in time}
+        
+        # Stage 1: Optimize regulators only
+        print(f"Stage {stage + 1}.1: Optimizing regulators")
+        model_reg = build_opf_model(
+            if_opt_Q=False,  # No Q optimization in regulator stage
+            if_opt_reg_tap=True,  # Enable regulator optimization
+            if_opt_switch_state=False,
+            if_opt_cap_state=False,
+            if_opt_QV_curve=False,  # Disable QV curve optimization
+            time=time,
+            time_dict_base2reg=time_dict_base2reg,
+            time_dict_base2switch=time_dict_base2switch,
+            time_dict_base2cap=time_dict_base2cap,
+            time_dict_base2QV=time_dict_base2QV,
+            obj_weights=obj_weights
+        )
+        
+        # Solve regulator optimization
+        reg_results = solve_opf_model_mindtpy_defined(model_reg, 'rNLP', 'glpk')
+        
+        if not isinstance(reg_results, str) and reg_results.solver.status == SolverStatus.ok:
+            # Extract regulator positions
+            reg_positions = {}
+            for i, j, p, stage in model_reg.regulator_tap:
+                reg_positions[(i, j, p, stage)] = pyo.value(model_reg.regulator_tap[i, j, p, stage])
+            
+            # Stage 2: Fix regulators and optimize QV curve
+            print(f"Stage {stage + 1}.2: Optimizing QV curve with fixed regulators")
+            model_qv = build_opf_model(
+                if_opt_Q=True,  # Enable Q optimization
+                if_opt_reg_tap=True,  
+                if_opt_switch_state=False,
+                if_opt_cap_state=False,
+                if_opt_QV_curve=True,  # Enable QV curve optimization
+                time=time,
+                time_dict_base2reg=time_dict_base2reg,
+                time_dict_base2switch=time_dict_base2switch,
+                time_dict_base2cap=time_dict_base2cap,
+                time_dict_base2QV=time_dict_base2QV,
+                obj_weights=obj_weights
+            )
+            
+            # Fix regulator positions from first stage
+            for (i, j, p, stage), tap_position in reg_positions.items():
+                model_qv.regulator_tap[i, j, p, stage].fix(tap_position)
+            print(f"Regulator positions fixed: {reg_positions}", )
+            
+            # Solve QV optimization
+            qv_results = solve_opf_model_mindtpy_defined(model_qv, 'initial_binary', 'glpk')
+            # qv_results = solve_opf_model_mindtpy(model_qv)
+            
+            if not isinstance(qv_results, str) and qv_results.solver.status == SolverStatus.ok:
+                # Get results for this stage
+                QV_curves = {}
+                for i, p in model_qv.gen:
+                    V1 = model_qv.gen_qv_V1[i, p, stage].value
+                    V2 = model_qv.gen_qv_V2[i, p, stage].value
+                    V3 = model_qv.gen_qv_V3[i, p, stage].value
+                    V4 = model_qv.gen_qv_V4[i, p, stage].value
+                    QV_curves[i, p] = [V1, V2, V3, V4]
+                
+                pv_p_setpoints = {}
+                pv_q_setpoints = {}
+                bess_charge_p_setpoints = {}
+                bess_charge_q_setpoints = {}
+                bess_discharge_p_setpoints = {}
+                bess_discharge_q_setpoints = {}
+                bess_socs = {}
+
+                for i, p in model_qv.gen:
+                    for t in model_qv.time:
+                        pv_p_setpoints[i, p, t] = model_qv.gen_p[i, p, t].value
+                        pv_q_setpoints[i, p, t] = model_qv.gen_q[i, p, t].value
+                
+                for i, p in model_qv.bess:
+                    for t in model_qv.time:
+                        bess_charge_p_setpoints[i, p, t] = model_qv.bess_charge_p[i, p, t].value
+                        bess_charge_q_setpoints[i, p, t] = model_qv.bess_charge_q[i, p, t].value
+                        bess_discharge_p_setpoints[i, p, t] = model_qv.bess_discharge_p[i, p, t].value
+                        bess_discharge_q_setpoints[i, p, t] = model_qv.bess_discharge_q[i, p, t].value
+                        bess_socs[i, p, t] = model_qv.bess_soc[i, p, t].value
+
+                obj_value = get_objective_value(model_qv)
+                
+                # Store results for this stage
+                results_by_stage[stage] = {
+                    'hours': (stage*stage_hours, (stage+1)*stage_hours-1),
+                    'regulator_positions': reg_positions,
+                    'pv_p_setpoints': pv_p_setpoints,
+                    'pv_q_setpoints': pv_q_setpoints,
+                    'bess_charge_p_setpoints': bess_charge_p_setpoints,
+                    'bess_charge_q_setpoints': bess_charge_q_setpoints,
+                    'bess_discharge_p_setpoints': bess_discharge_p_setpoints,
+                    'bess_discharge_q_setpoints': bess_discharge_q_setpoints,
+                    'bess_socs': bess_socs,
+                    'QV_curves': QV_curves,
+                    'objective': obj_value
+                }
+                
+                print(f"Completed optimization for hours {stage*stage_hours}-{(stage+1)*stage_hours-1}")
+                print(f"Objective value: {obj_value}")
+            else:
+                print(f"QV optimization failed for hours {stage*stage_hours}-{(stage+1)*stage_hours-1}")
+        else:
+            print(f"Regulator optimization failed for hours {stage*stage_hours}-{(stage+1)*stage_hours-1}")
+    
+    return results_by_stage
+
+# Example usage:
+# if __name__ == "__main__":
+#     # Run the multi-stage optimization
+#     results = run_multi_stage_optimization(total_hours=24, stage_hours=4, obj_weights={'energy_cost': 1, 'voltage_violation': 1})
+    
+#     # Print summary of results
+#     for stage, data in results.items():
+#         print(f"\nResults for hours {data['hours'][0]}-{data['hours'][1]}:")
+#         print(f"Objective value: {data['objective']}")
+#         print("Regulator positions:")
+#         for (i, j, p), pos in data['regulator_positions'].items():
+#             print(f"  Regulator {i}-{j} phase {p}: {pos}")
+
 
 if __name__ == "__main__":
     strategy = 'opf'
     # strategy = 'peak_shaving'
     if_opt_Q = True
     
-    total_opt_hours = 4
+    total_opt_hours = 24
     
-    if_opt_reg_tap = True
+    if_opt_reg_tap = False
     if_opt_reg_tap_every_x_hours = 4
 
     if_opt_switch_state =   False
@@ -777,7 +938,7 @@ if __name__ == "__main__":
     if_opt_cap_state_every_x_hours = 6
 
     if_opt_QV_curve = True
-    if_opt_QV_curve_every_x_hours = 4
+    if_opt_QV_curve_every_x_hours = 24
 
     obj_weights = {
         'energy_cost': 1,
@@ -790,10 +951,10 @@ if __name__ == "__main__":
 
     # 
     time = [i for i in range(total_opt_hours)]
-    time_dict_base2reg = {t: t // if_opt_reg_tap_every_x_hours for t in range(total_opt_hours)}
-    time_dict_base2switch = {t: t // if_opt_switch_state_every_x_hours for t in range(total_opt_hours)}
-    time_dict_base2cap = {t: t // if_opt_cap_state_every_x_hours for t in range(total_opt_hours)}
-    time_dict_base2QV = {t: t // if_opt_QV_curve_every_x_hours for t in range(total_opt_hours)}
+    time_dict_base2reg = {t: t // if_opt_reg_tap_every_x_hours for t in time}#range(total_opt_hours)
+    time_dict_base2switch = {t: t // if_opt_switch_state_every_x_hours for t in time}
+    time_dict_base2cap = {t: t // if_opt_cap_state_every_x_hours for t in time}
+    time_dict_base2QV = {t: t // if_opt_QV_curve_every_x_hours for t in time}
     model = build_opf_model(if_opt_Q, if_opt_reg_tap, if_opt_switch_state, if_opt_cap_state, if_opt_QV_curve, time, time_dict_base2reg, time_dict_base2switch, time_dict_base2cap, time_dict_base2QV, obj_weights)
 
     # skip some switch state optimization
@@ -814,6 +975,16 @@ if __name__ == "__main__":
     #                   ('25', '26', 'a', 0, 0.0),
     #                   ('25', '26', 'c', 0, -1.0),
     #                   ('9', '14', 'a', 0, -1.0)]
+
+    # all_regulators = [('150', '149', 'a', 0, 3.0), 
+    #                   ('150', '149', 'b', 0, 1.0),  
+    #                   ('150', '149', 'c', 0, 2.0), 
+    #                   ('160', '67', 'a', 0, 1.0), 
+    #                   ('160', '67', 'b', 0, 1.0),  
+    #                   ('160', '67', 'c', 0, 1.0), 
+    #                   ('25', '26', 'a', 0, -1.0),
+    #                   ('25', '26', 'c', 0, 0.0),
+    #                   ('9', '14', 'a', 0, -1.0)]
     
     # for regulator in all_regulators:
     #     i, j, p, t, s = regulator
@@ -826,12 +997,12 @@ if __name__ == "__main__":
     #         model.switch_state[i, j, :, :].fix(s)
     
     
-    # results = solve_opf_model_mindtpy(model)
+    results = solve_opf_model_mindtpy(model)
     # pv_setpoints, bess_setpoints, bess_socs = get_opf_decision_variable_values(model, 0)
     # print(pv_setpoints, bess_setpoints, bess_socs)
-    for i in range(13):
-        model = move_to_next_hour(model, if_opt_Q)
-    results = solve_opf_model_mindtpy(model)
+    # for i in range(6):
+    #     model = move_to_next_hour(model, if_opt_Q)
+    # results = solve_opf_model_mindtpy(model)
 
     # pv_setpoints, bess_setpoints, bess_socs = get_opf_decision_variable_values(model, 0)
     # PV_251A[i] = pv_setpoints[DATA_ID]['PV_251A'][ACTIVE_POWER_LABEL]

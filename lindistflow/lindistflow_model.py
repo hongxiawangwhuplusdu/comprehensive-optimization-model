@@ -812,14 +812,15 @@ def lindistflow_3_phase_model(
     else:
         model.regulator_tap = pyo.Param(
             model.regulator,
-            model.time_reg,
             within=pyo.Any,
-            initialize=lambda model, i, j, p, t: regulators[i, j, p][f"tap_{p}"],
+            initialize=lambda model, i, j, p: regulators[i, j, p][f"tap_{p}"],
             mutable=mutable,
             doc="""
             The tap position of the regulator from bus i to bus j, phase p in per unit.
             """
         )
+
+
 
     if if_opt_switch_state:
         model.switch_state = pyo.Var(
@@ -1097,37 +1098,28 @@ def lindistflow_3_phase_model(
         
     # category B, binary and big M method
         def  gen_qv_v1_v2_rule(model, i, p, t):
-            if (i, p) in model.gen:
-                return model.gen_qv_V1[i, p, time_dict_base2QV[t]] <= model.gen_qv_V2[i, p, time_dict_base2QV[t]] - 0.02
-            else:
-                return pyo.Constraint.Skip
+            return model.gen_qv_V1[i, p, t] <= model.gen_qv_V2[i, p, t] - 0.02
         model.gen_qv_v1_v2 = pyo.Constraint(model.gen, model.opt_QV_time, rule=gen_qv_v1_v2_rule,
                                            doc="""
                                            The V1 point is less than the V2 point.
                                            """)
         
         def  gen_qv_v3_v4_rule(model, i, p, t):
-            if (i, p) in model.gen:
-                return model.gen_qv_V4[i, p, time_dict_base2QV[t]] >= model.gen_qv_V3[i, p, time_dict_base2QV[t]] + 0.02
-            else:
-                return pyo.Constraint.Skip
+            return model.gen_qv_V4[i, p, t] >= model.gen_qv_V3[i, p, t] + 0.02
         model.gen_qv_v3_v4 = pyo.Constraint(model.gen, model.opt_QV_time, rule=gen_qv_v3_v4_rule,
                                            doc="""
                                            The V3 point is less than the V4 point.
                                            """)
         
         def  gen_qv_v2_v3_rule(model, i, p, t):
-            if (i, p) in model.gen:
-                return model.gen_qv_V2[i, p, time_dict_base2QV[t]] >= model.gen_qv_V3[i, p, time_dict_base2QV[t]] - 0.02
-            else:
-                return pyo.Constraint.Skip
+            return model.gen_qv_V2[i, p, t] <= model.gen_qv_V3[i, p, t] - 0.01
         model.gen_qv_v2_v3 = pyo.Constraint(model.gen, model.opt_QV_time, rule=gen_qv_v2_v3_rule,
                                            doc="""
                                            The V2 point is less than the V3 point.
                                            """)
 
         def same_droop_rule(model, i, p, t):
-            return (model.gen_qv_V2[i, p, time_dict_base2QV[t]] - model.gen_qv_V1[i, p, time_dict_base2QV[t]]) == model.gen_qv_V4[i, p, time_dict_base2QV[t]] - model.gen_qv_V3[i, p, time_dict_base2QV[t]]
+            return (model.gen_qv_V2[i, p, t] - model.gen_qv_V1[i, p, t]) == model.gen_qv_V4[i, p, t] - model.gen_qv_V3[i, p, t]
         model.same_droop = pyo.Constraint(model.gen, model.opt_QV_time, rule=same_droop_rule,
                                            doc="""
                                            The V1 point is equal to the V2 point.
@@ -1318,53 +1310,41 @@ def lindistflow_3_phase_model(
 
 # category B, disjunction method
         def qv_range1_rule(disj, i, p, t):
-            if (i, p) in model.gen:
-                disj.v = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
-                disj.q = Constraint(expr=model.gen_q[i, p, t] == 0.44 * pyo.value(model.gen_s_bounds[i, p, t])[1])
-            else:
-                return pyo.Constraint.Skip
+            disj.v = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
+            disj.q = Constraint(expr=(model.gen_q[i, p, t] == 0.44 * pyo.value(model.gen_s_bounds[i, p, t])[1]))
+
             
         
         def qv_range2_rule(disj, i, p, t):
-            if (i, p) in model.gen:
-                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
-                disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V2[i, p, time_dict_base2QV[t]])
-                S = pyo.value(model.gen_s_bounds[i, p, t])[1]
-                slope_expr = ((model.gen_qv_V2[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / 
+            disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V1[i, p, time_dict_base2QV[t]])
+            disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V2[i, p, time_dict_base2QV[t]])
+            S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+            slope_expr = ((model.gen_qv_V2[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / 
                               (model.gen_qv_V2[i, p, time_dict_base2QV[t]] - model.gen_qv_V1[i, p, time_dict_base2QV[t]])) * 0.44 * S
-                disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
-            else:
-                return pyo.Constraint.Skip
+            disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
+
          
         
         def qv_range3_rule(disj, i, p, t):
-            if (i, p) in model.gen:
-                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V2[i, p, time_dict_base2QV[t]])
-                disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V3[i, p, time_dict_base2QV[t]])
-                disj.q_zero = Constraint(expr=model.gen_q[i, p, t] == 0)
-            else:
-                return pyo.Constraint.Skip
+            disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V2[i, p, time_dict_base2QV[t]])
+            disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V3[i, p, time_dict_base2QV[t]])
+            disj.q_zero = Constraint(expr=(model.gen_q[i, p, t] == 0))
+
           
         
         def qv_range4_rule(disj, i, p, t):
-            if (i, p) in model.gen:
-                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V3[i, p, time_dict_base2QV[t]])
-                disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
-                S = pyo.value(model.gen_s_bounds[i, p, t])[1]
-                slope_expr = ((model.gen_qv_V3[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / (model.gen_qv_V4[i, p, time_dict_base2QV[t]] - model.gen_qv_V3[i, p, time_dict_base2QV[t]])) * 0.44 * S 
-                disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
-            else:
-                return pyo.Constraint.Skip
+            disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V3[i, p, time_dict_base2QV[t]])
+            disj.v_high = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 <= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+            S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+            slope_expr = ((model.gen_qv_V3[i, p, time_dict_base2QV[t]] - (model.v_squared[i, p, t] + 1) / 2) / (model.gen_qv_V4[i, p, time_dict_base2QV[t]] - model.gen_qv_V3[i, p, time_dict_base2QV[t]])) * 0.44 * S 
+            disj.q = Constraint(expr=model.gen_q[i, p, t] == slope_expr)
+
         
-  
         
         def qv_range5_rule(disj, i, p, t):
-            if (i, p) in model.gen:
-                disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
-                S = pyo.value(model.gen_s_bounds[i, p, t])[1]
-                disj.q = Constraint(expr=model.gen_q[i, p, t] == -0.44 * S)       
-            else:
-                return pyo.Constraint.Skip
+            disj.v_low = Constraint(expr=(model.v_squared[i, p, t] + 1) / 2 >= model.gen_qv_V4[i, p, time_dict_base2QV[t]])
+            S = pyo.value(model.gen_s_bounds[i, p, t])[1]
+            disj.q = Constraint(expr=model.gen_q[i, p, t] == -0.44 * S)       
         
         
         model.gen_qv_range1 = Disjunct(model.gen, model.time, rule=qv_range1_rule)
@@ -1797,43 +1777,177 @@ def lindistflow_3_phase_model(
         Refer to the 3-phase LinDistFlow model (https://ieeexplore.ieee.org/document/7741261) for more details.
         """
     )
-    def voltage_regulator_rule(model, i, j, p, t):
-        if (i, j, p) in model.regulator:
-            return (
-                model.v_squared[j, p, t]
-                == model.v_squared[i, p, t]
-                * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625 * 2)
-            )
-        else:
-            return pyo.Constraint.Skip
-    model.cons_voltage_regulator = pyo.Constraint(
-        model.regulator, model.time, rule=voltage_regulator_rule,
-        doc="""
-        The voltage constraint at regulator from bus i to bus j, phase p, time t in per unit.
-        """
-    )
+
 
     if if_opt_reg_tap:
-        def regulator_tap_rule(model, i, j, p, t):
-            return (
-                model.regulator_tap_bounds[i, j, p][0],
-                model.regulator_tap[i, j, p, t],
-                model.regulator_tap_bounds[i, j, p][1]
-            )
+        # def regulator_tap_rule(model, i, j, p, t):
+        #     return (
+        #         model.regulator_tap_bounds[i, j, p][0],
+        #         model.regulator_tap[i, j, p, t],
+        #         model.regulator_tap_bounds[i, j, p][1]
+        #     )
         
-        def regulator_tap_limited_rule(model, i, j, p, t):
-            return (
-                regulators[i, j, p][f"tap_{p}"] - 3,
-                model.regulator_tap[i, j, p, t],
-                regulators[i, j, p][f"tap_{p}"] + 2
-            )
+        # def regulator_tap_limited_rule(model, i, j, p, t):
+        #     return (
+        #         regulators[i, j, p][f"tap_{p}"] - 2,
+        #         model.regulator_tap[i, j, p, t],
+        #         regulators[i, j, p][f"tap_{p}"] + 2
+        #     )
             
-        model.cons_regulator_tap = pyo.Constraint(
-            model.regulator, model.time_reg, rule=regulator_tap_limited_rule,
-            doc="""
-            The tap position constraint at regulator from bus i to bus j, phase p, time t in per unit.
-            """
-        )
+        # model.cons_regulator_tap = pyo.Constraint(
+        #     model.regulator, model.time_reg, rule=regulator_tap_limited_rule,
+        #     doc="""
+        #     The tap position constraint at regulator from bus i to bus j, phase p, time t in per unit.
+        #     """
+        # )
+        def voltage_regulator_rule(model, i, j, p, t):
+            if (i, j, p) in model.regulator:
+                return (
+                    model.v_squared[j, p, t]
+                    >= model.v_squared[i, p, t]
+                    * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625)**2 - 1e-3
+                )
+            else:
+                return pyo.Constraint.Skip
+        model.voltage_regulator = pyo.Constraint(model.regulator, model.time, rule=voltage_regulator_rule)
+
+        def voltage_regulator_rule_upper_bound(model, i, j, p, t):
+            if (i, j, p) in model.regulator:
+                return (
+                    model.v_squared[j, p, t]
+                    <= model.v_squared[i, p, t]
+                    * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625)**2 + 1e-3
+                )
+            else:
+                return pyo.Constraint.Skip
+        model.voltage_regulator_upper_bound = pyo.Constraint(model.regulator, model.time, rule=voltage_regulator_rule_upper_bound)
+
+        # delta_h = 0.00625
+        # model.regulator_aux_h_min = pyo.Param(model.regulator, within=pyo.Any, initialize=lambda model, i, j, p: 1 + delta_h * model.regulator_tap_bounds[i, j, p][0])
+        # model.regulator_aux_N = pyo.Param(model.regulator, within=pyo.Any, initialize=lambda model, i, j, p: model.regulator_tap_bounds[i, j, p][1] - model.regulator_tap_bounds[i, j, p][0])
+        #  # Intermediate product variables
+        # max_bits = max(int(model.regulator_aux_N[i, j, p]) for i, j, p in model.regulator).bit_length()
+        # model.regulator_aux_max__N = pyo.RangeSet(0, max_bits - 1)  # binary digits: n = 0, ..., N
+        # # Define binary decision variable λ_ij_n
+        # model.regulator_aux_lambda_bin = pyo.Var(model.regulator, model.time_reg, model.regulator_aux_max__N, domain=pyo.Binary)
+        # # Define constraint: ∑ 2^n * λ_ij_n ≤ D_ij
+        # def binary_expansion_rule(model, i, j, p, t):
+        #     if (i, j, p) in model.regulator:
+        #         return sum(2**n * model.regulator_aux_lambda_bin[i, j, p, t, n] for n in model.regulator_aux_max__N) <= model.regulator_aux_N[i, j, p]
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.binary_expansion_constraint = pyo.Constraint(model.regulator, model.time_reg, rule=binary_expansion_rule)
+          
+        # model.regulator_aux_m = pyo.Var(model.regulator, model.time, initialize=1)  # h * v_i
+        # model.regulator_aux_x = pyo.Var(model.regulator, model.time, model.regulator_aux_max__N, initialize=1)  # λ_ij_n * v_i
+        # model.regulator_aux_y = pyo.Var(model.regulator, model.time, model.regulator_aux_max__N, initialize=1)  # λ_ij_n * m
+
+        # # Constraint: m = h * v_i
+        # # h = h_min + delta_h * sum(2^n * lambda_n) --> m = h * v_i
+        # # m = h_min * v_i + delta_h * sum(2^n * lambda_n * v_i)
+        # def m_definition_rule(model, i, j, p, t):
+        #         return model.regulator_aux_m[i, j, p, t] == model.regulator_aux_h_min[i, j, p] * model.v_squared[i, p, t] + delta_h * sum(2**n * model.regulator_aux_x[i, j, p, t, n] for n in model.regulator_aux_max__N)
+        # model.m_def = pyo.Constraint(model.regulator, model.time, rule=m_definition_rule)
+
+        # # Constraint: v_j = h * m
+        # # v_i = h_min * m + delta_h * sum(2^n * lambda_n * m)
+        # def vj_definition_rule(model, i, j, p, t):
+        #     if (i, j, p) in model.regulator:
+        #         return model.v_squared[j, p, t] == model.regulator_aux_h_min[i, j, p] * model.regulator_aux_m[i, j, p, t] + delta_h * sum(2**n * model.regulator_aux_y[i, j, p, t, n] for n in model.regulator_aux_max__N)
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.vj_def = pyo.Constraint(model.regulator, model.time, rule=vj_definition_rule)
+
+        # M_reg = 2
+
+        # def vi_regulator_aux_x_lower_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.v_squared[i, p, t] - model.regulator_aux_x[i, j, p, t, n] >= 0
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.vi_regulator_aux_x_lower_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=vi_regulator_aux_x_lower_bound_rule)
+
+        # def vi_regulator_aux_x_upper_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.v_squared[i, p, t] - model.regulator_aux_x[i, j, p, t, n] <= (1 - model.regulator_aux_lambda_bin[i, j, p, time_dict_base2reg[t], n]) * M_reg
+        #     else:
+        #         return pyo.Constraint.Skip      
+        # model.vi_regulator_aux_x_upper_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=vi_regulator_aux_x_upper_bound_rule)
+
+        # def regulator_aux_x_lower_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_aux_x[i, j, p, t, n] >= 0
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_aux_x_lower_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=regulator_aux_x_lower_bound_rule)
+
+        # def regulator_aux_x_upper_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_aux_x[i, j, p, t, n] <= model.regulator_aux_lambda_bin[i, j, p, time_dict_base2reg[t], n] * M_reg
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_aux_x_upper_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=regulator_aux_x_upper_bound_rule)
+
+
+        # def regulator_aux_m_y_lower_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_aux_m[i, j, p, t] - model.regulator_aux_y[i, j, p, t, n] >= 0
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_aux_m_y_lower_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=regulator_aux_m_y_lower_bound_rule)
+
+        # def regulator_aux_m_y_upper_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_aux_m[i, j, p, t] - model.regulator_aux_y[i, j, p, t, n] <= (1 - model.regulator_aux_lambda_bin[i, j, p, time_dict_base2reg[t], n]) * M_reg
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_aux_m_y_upper_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=regulator_aux_m_y_upper_bound_rule)
+
+        # def regulator_aux_y_lower_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_aux_y[i, j, p, t, n] >= 0
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_aux_y_lower_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=regulator_aux_y_lower_bound_rule)
+
+        # def regulator_aux_y_upper_bound_rule(model, i, j, p, t, n):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_aux_y[i, j, p, t, n] <= model.regulator_aux_lambda_bin[i, j, p, time_dict_base2reg[t], n] * M_reg
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_aux_y_upper_bound = pyo.Constraint(model.regulator, model.time, model.regulator_aux_max__N, rule=regulator_aux_y_upper_bound_rule)
+        
+
+
+        # def regulator_tap_calculation_rule(model, i, j, p, t):
+        #     if (i, j, p) in model.regulator:
+        #         return model.regulator_tap[i, j, p, t] == model.regulator_tap_bounds[i, j, p][0] + sum(2**n * model.regulator_aux_lambda_bin[i, j, p, t, n] for n in model.regulator_aux_max__N)
+        #     else:
+        #         return pyo.Constraint.Skip
+        # model.regulator_tap_calculation = pyo.Constraint(model.regulator, model.time_reg, rule=regulator_tap_calculation_rule)
+    
+    else:
+        def voltage_regulator_rule(model, i, j, p, t):
+                return (
+                    model.v_squared[j, p, t]
+                    == model.v_squared[i, p, t]
+                    * (1 + model.regulator_tap[i, j, p] * 0.00625) ** 2
+                )
+        model.voltage_regulator = pyo.Constraint(model.regulator, model.time, rule=voltage_regulator_rule)
+
+
+
+
+
+
+
+
+
+
+
+        
+
+
 
     # TODO: Line rating constraints
     # def line_rating_rule(model, i, j, p, t):
