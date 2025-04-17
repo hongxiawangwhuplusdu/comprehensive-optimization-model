@@ -798,6 +798,7 @@ def lindistflow_3_phase_model(
         model.regulator_tap = pyo.Var(
             model.regulator,
             model.time_reg,
+            bounds=(-16, 16),
             within=pyo.Integers,
             initialize=lambda model, i, j, p, t: regulators[i, j, p].get(f"tap_{p}", 0),
             
@@ -1052,26 +1053,26 @@ def lindistflow_3_phase_model(
     
 
     
-    # if if_opt_Q:
-        # pw_pts = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.05, 0.051, 0.2, 0.898, 1]]  for (i, p) in model.gen for t in model.time}
-        # gen_p_q_range_lower_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, -0.11, -0.44, -0.44, 0]] for (i, p) in model.gen for t in model.time}
-        # gen_p_q_range_upper_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, 0.11, 0.44, 0.44, 0]] for (i, p) in model.gen for t in model.time} 
+    if if_opt_Q:
+        pw_pts = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.05, 0.051, 0.2, 0.898, 1]]  for (i, p) in model.gen for t in model.time}
+        gen_p_q_range_lower_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, -0.11, -0.44, -0.44, 0]] for (i, p) in model.gen for t in model.time}
+        gen_p_q_range_upper_bound = {(i, p, t): [s * pyo.value(model.gen_s_bounds[i, p, t])[1] for s in [0.0, 0.0, 0.11, 0.44, 0.44, 0]] for (i, p) in model.gen for t in model.time} 
        
         
  
-        # model.con_p_q_lower_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
-        #                           pw_constr_type='UB',# y<=f(x)
-        #                           pw_pts=pw_pts,
-        #                           f_rule=gen_p_q_range_upper_bound,
-        #                           unbounded_domain_var=True,
-        #                           pw_repn='INC')#           
+        model.con_p_q_lower_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
+                                  pw_constr_type='UB',# y<=f(x)
+                                  pw_pts=pw_pts,
+                                  f_rule=gen_p_q_range_upper_bound,
+                                  unbounded_domain_var=True,
+                                  pw_repn='MC')#INC           
 
-        # model.con_p_q_upper_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
-        #                           pw_constr_type='LB',# y>=f(x)
-        #                           pw_pts=pw_pts,
-        #                           unbounded_domain_var=True,
-        #                           f_rule=gen_p_q_range_lower_bound,
-        #                           pw_repn='INC') #MC 
+        model.con_p_q_upper_bound = Piecewise(model.gen, model.time, model.gen_q, model.gen_p,
+                                  pw_constr_type='LB',# y>=f(x)
+                                  pw_pts=pw_pts,
+                                  unbounded_domain_var=True,
+                                  f_rule=gen_p_q_range_lower_bound,
+                                  pw_repn='MC') #MC 
         
 
     if if_opt_QV_curve:
@@ -1081,12 +1082,12 @@ def lindistflow_3_phase_model(
                             The V1 point in QV curve.
                             """)#bounds=(0.82, 0.98)
         
-        model.gen_qv_V2 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(0.97, 1), initialize=0.985, 
+        model.gen_qv_V2 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(0.97, 1), initialize=0.978, 
                             doc="""
                             The V2 point in QV curve.
                             """)#bounds=(0.97, 1)
         
-        model.gen_qv_V3 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(1, 1.03), initialize=1.0, 
+        model.gen_qv_V3 = pyo.Var(model.gen, model.opt_QV_time, within=pyo.Reals, bounds=(1, 1.03), initialize=1.00, 
                             doc="""
                             The V3 point in QV curve.
                             """)#bounds=(1, 1.03)
@@ -1118,12 +1119,12 @@ def lindistflow_3_phase_model(
                                            The V2 point is less than the V3 point.
                                            """)
 
-        def same_droop_rule(model, i, p, t):
-            return (model.gen_qv_V2[i, p, t] - model.gen_qv_V1[i, p, t]) == model.gen_qv_V4[i, p, t] - model.gen_qv_V3[i, p, t]
-        model.same_droop = pyo.Constraint(model.gen, model.opt_QV_time, rule=same_droop_rule,
-                                           doc="""
-                                           The V1 point is equal to the V2 point.
-                                           """)
+        # def same_droop_rule(model, i, p, t):
+        #     return (model.gen_qv_V2[i, p, t] - model.gen_qv_V1[i, p, t]) == model.gen_qv_V4[i, p, t] - model.gen_qv_V3[i, p, t]
+        # model.same_droop = pyo.Constraint(model.gen, model.opt_QV_time, rule=same_droop_rule,
+        #                                    doc="""
+        #                                    The V1 point is equal to the V2 point.
+        #                                    """)
         
         # model.gen_qv_range1 = pyo.Var(model.gen, model.time, within=pyo.Binary, initialize=lambda model, i, p, t: 1,
         #                              doc="""
@@ -1801,26 +1802,21 @@ def lindistflow_3_phase_model(
         #     """
         # )
         def voltage_regulator_rule(model, i, j, p, t):
-            if (i, j, p) in model.regulator:
-                return (
+            return (
                     model.v_squared[j, p, t]
-                    >= model.v_squared[i, p, t]
-                    * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625)**2 - 1e-3
+                    == model.v_squared[i, p, t]
+                    * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625*2) 
                 )
-            else:
-                return pyo.Constraint.Skip
+
         model.voltage_regulator = pyo.Constraint(model.regulator, model.time, rule=voltage_regulator_rule)
 
-        def voltage_regulator_rule_upper_bound(model, i, j, p, t):
-            if (i, j, p) in model.regulator:
-                return (
-                    model.v_squared[j, p, t]
-                    <= model.v_squared[i, p, t]
-                    * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625)**2 + 1e-3
-                )
-            else:
-                return pyo.Constraint.Skip
-        model.voltage_regulator_upper_bound = pyo.Constraint(model.regulator, model.time, rule=voltage_regulator_rule_upper_bound)
+        # def voltage_regulator_rule_upper_bound(model, i, j, p, t):
+        #     return (
+        #             model.v_squared[j, p, t]
+        #             <= model.v_squared[i, p, t]
+        #             * (1 + model.regulator_tap[i, j, p, time_dict_base2reg[t]] * 0.00625) + 0.00625 * model.regulator_tap[i, j, p, time_dict_base2reg[t]] + 1e-2
+        #         )
+        # model.voltage_regulator_upper_bound = pyo.Constraint(model.regulator, model.time, rule=voltage_regulator_rule_upper_bound)
 
         # delta_h = 0.00625
         # model.regulator_aux_h_min = pyo.Param(model.regulator, within=pyo.Any, initialize=lambda model, i, j, p: 1 + delta_h * model.regulator_tap_bounds[i, j, p][0])

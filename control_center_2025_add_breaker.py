@@ -135,7 +135,7 @@ def build_opf_model(if_opt_Q=False, if_opt_reg_tap=False, if_opt_switch_state=Fa
     return model
 
 
-INITIAL_STRATEGIES = ["rNLP", "max_binary", "initial_binary", "FP"]
+INITIAL_STRATEGIES = ["rNLP", "max_binary", "initial_binary", 'FP']
 
 
 def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
@@ -147,13 +147,14 @@ def solve_opf_model_mindtpy(model, max_retry=len(INITIAL_STRATEGIES)):
         logger.info(f"using init_strategy as {init_strategy}")
         try:
             results = solver.solve(model, init_strategy=init_strategy,
-                                    strategy='OA',#OA ECP
+                                    strategy='OA',#['OA', 'ECP', 'GOA']
                                     mip_solver="glpk",# gurobi cbc glpk appsi_highs
                                     nlp_solver="ipopt", 
                                     constraint_tolerance=1e-4, #1e-5
                                     integer_tolerance=1e-3,#1e-5
                                     small_dual_tolerance=1e-5,#1e-8
-                                    time_limit=3600,
+                                    use_mcpp = True,
+                                    time_limit=600,
                                     tee=True)
             break 
         except Exception as e:
@@ -169,7 +170,7 @@ def solve_opf_model_mindtpy_defined(model, init_strategy, mip_solver):
     results = solver.solve(model, init_strategy=init_strategy,
                                     strategy='OA',
                                     mip_solver=mip_solver,#"glpk",# gurobi cbc glpk
-                                    nlp_solver="ipopt", 
+                                    nlp_solver="cbc", 
                                     constraint_tolerance=1e-4, #1e-5
                                     integer_tolerance=1e-3,#1e-5
                                     small_dual_tolerance=1e-5,#1e-8
@@ -928,8 +929,8 @@ if __name__ == "__main__":
     
     total_opt_hours = 24
     
-    if_opt_reg_tap = False
-    if_opt_reg_tap_every_x_hours = 4
+    if_opt_reg_tap = True
+    if_opt_reg_tap_every_x_hours = 6
 
     if_opt_switch_state =   False
     if_opt_switch_state_every_x_hours = 3
@@ -937,8 +938,8 @@ if __name__ == "__main__":
     if_opt_cap_state =  False
     if_opt_cap_state_every_x_hours = 6
 
-    if_opt_QV_curve = True
-    if_opt_QV_curve_every_x_hours = 24
+    if_opt_QV_curve = False
+    if_opt_QV_curve_every_x_hours = 4
 
     obj_weights = {
         'energy_cost': 1,
@@ -996,13 +997,25 @@ if __name__ == "__main__":
     #         i, j, s = switch
     #         model.switch_state[i, j, :, :].fix(s)
     
+    # fixed_qv_V1 = [(251, 'a', 0, 0.95), (251, 'b', 0, 0.95), (251, 'c', 0, 0.95)]
+    # fixed_qv_V2 = [(251, 'a', 0, 0.98), (251, 'b', 0, 0.98), (251, 'c', 0, 0.98)]
+    # fixed_qv_V3 = [(251, 'a', 0, 1.00), (251, 'b', 0, 1.00), (251, 'c', 0, 1.00)]
+    # fixed_qv_V4 = [(251, 'a', 0, 1.025), (251, 'b', 0, 1.025), (251, 'c', 0, 1.025)]
     
-    results = solve_opf_model_mindtpy(model)
+    # for i, p, t, v in fixed_qv_V1:
+    #     model.gen_qv_V1[i, p, :].fix(v)
+    # for i, p, t, v in fixed_qv_V2:
+    #     model.gen_qv_V2[i, p, :].fix(v)
+    # for i, p, t, v in fixed_qv_V3:
+    #     model.gen_qv_V3[i, p, :].fix(v)
+    # for i, p, t, v in fixed_qv_V4:
+    #     model.gen_qv_V4[i, p, :].fix(v)
+    # results = solve_opf_model_mindtpy(model)
     # pv_setpoints, bess_setpoints, bess_socs = get_opf_decision_variable_values(model, 0)
     # print(pv_setpoints, bess_setpoints, bess_socs)
     # for i in range(6):
     #     model = move_to_next_hour(model, if_opt_Q)
-    # results = solve_opf_model_mindtpy(model)
+    results = solve_opf_model_mindtpy(model)
 
     # pv_setpoints, bess_setpoints, bess_socs = get_opf_decision_variable_values(model, 0)
     # PV_251A[i] = pv_setpoints[DATA_ID]['PV_251A'][ACTIVE_POWER_LABEL]

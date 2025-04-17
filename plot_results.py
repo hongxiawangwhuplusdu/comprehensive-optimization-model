@@ -17,41 +17,41 @@ for index in sorted(model.v_squared.keys()):
 voltage_data = {key: [np.sqrt(v) for v in values] for key, values in v_squared_data.items()}
 
 #QV CURVE
-# QV_V1_data = {}
-# for index in sorted(model.gen_qv_V1.keys()):
-#     bus, phase, t = index
-#     if (bus, phase) not in QV_V1_data:
-#         QV_V1_data[(bus, phase)] = []
-#     QV_V1_data[(bus, phase)].append(value(model.gen_qv_V1[bus, phase, t]))
+QV_V1_data = {}
+for index in sorted(model.gen_qv_V1.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in QV_V1_data:
+        QV_V1_data[(bus, phase)] = []
+    QV_V1_data[(bus, phase)].append(value(model.gen_qv_V1[bus, phase, t]))
 
-# QV_V1_data = {key: [v for v in values] for key, values in QV_V1_data.items()}
+QV_V1_data = {key: [v for v in values] for key, values in QV_V1_data.items()}
 
-# QV_V2_data = {}
-# for index in sorted(model.gen_qv_V2.keys()):
-#     bus, phase, t = index
-#     if (bus, phase) not in QV_V2_data:
-#         QV_V2_data[(bus, phase)] = []
-#     QV_V2_data[(bus, phase)].append(value(model.gen_qv_V2[bus, phase, t]))  
+QV_V2_data = {}
+for index in sorted(model.gen_qv_V2.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in QV_V2_data:
+        QV_V2_data[(bus, phase)] = []
+    QV_V2_data[(bus, phase)].append(value(model.gen_qv_V2[bus, phase, t]))  
 
-# QV_V2_data = {key: [v for v in values] for key, values in QV_V2_data.items()}  
+QV_V2_data = {key: [v for v in values] for key, values in QV_V2_data.items()}  
 
-# QV_V3_data = {}
-# for index in sorted(model.gen_qv_V3.keys()):
-#     bus, phase, t = index
-#     if (bus, phase) not in QV_V3_data:
-#         QV_V3_data[(bus, phase)] = []
-#     QV_V3_data[(bus, phase)].append(value(model.gen_qv_V3[bus, phase, t]))
+QV_V3_data = {}
+for index in sorted(model.gen_qv_V3.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in QV_V3_data:
+        QV_V3_data[(bus, phase)] = []
+    QV_V3_data[(bus, phase)].append(value(model.gen_qv_V3[bus, phase, t]))
 
-# QV_V3_data = {key: [v for v in values] for key, values in QV_V3_data.items()}  
+QV_V3_data = {key: [v for v in values] for key, values in QV_V3_data.items()}  
 
-# QV_V4_data = {}
-# for index in sorted(model.gen_qv_V4.keys()):
-#     bus, phase, t = index
-#     if (bus, phase) not in QV_V4_data:
-#         QV_V4_data[(bus, phase)] = []
-#     QV_V4_data[(bus, phase)].append(value(model.gen_qv_V4[bus, phase, t]))  
+QV_V4_data = {}
+for index in sorted(model.gen_qv_V4.keys()):
+    bus, phase, t = index
+    if (bus, phase) not in QV_V4_data:
+        QV_V4_data[(bus, phase)] = []
+    QV_V4_data[(bus, phase)].append(value(model.gen_qv_V4[bus, phase, t]))  
 
-# QV_V4_data = {key: [v for v in values] for key, values in QV_V4_data.items()}  
+QV_V4_data = {key: [v for v in values] for key, values in QV_V4_data.items()}  
 
 # Create interactive plot
 fig = go.Figure()
@@ -332,17 +332,17 @@ df.to_excel(writer, sheet_name='regulator_tap_data')
 df = pd.DataFrame(cap_state_data)
 df.to_excel(writer, sheet_name='cap_state_data')
 
-# df = pd.DataFrame(QV_V1_data)
-# df.to_excel(writer, sheet_name='QV_V1_data')
+df = pd.DataFrame(QV_V1_data)
+df.to_excel(writer, sheet_name='QV_V1_data')
 
-# df = pd.DataFrame(QV_V2_data)
-# df.to_excel(writer, sheet_name='QV_V2_data')
+df = pd.DataFrame(QV_V2_data)
+df.to_excel(writer, sheet_name='QV_V2_data')
 
-# df = pd.DataFrame(QV_V3_data)
-# df.to_excel(writer, sheet_name='QV_V3_data')    
+df = pd.DataFrame(QV_V3_data)
+df.to_excel(writer, sheet_name='QV_V3_data')    
 
-# df = pd.DataFrame(QV_V4_data)
-# df.to_excel(writer, sheet_name='QV_V4_data')
+df = pd.DataFrame(QV_V4_data)
+df.to_excel(writer, sheet_name='QV_V4_data')
 
 
 
